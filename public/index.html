@@ -513,9 +513,27 @@
     window.delCard = async id => { await sb.from('cartoes').delete().eq('id', id); await loadAll(); toast('Cartão removido.'); };
 
     document.getElementById('auth-kitty-avatar').innerHTML = getKittyImg('happy');
-    document.getElementById('tab-login').onclick = () => { document.getElementById('form-login').classList.remove('hidden'); document.getElementById('form-register').classList.add('hidden'); };
-    document.getElementById('tab-register').onclick = () => { document.getElementById('form-register').classList.remove('hidden'); document.getElementById('form-login').classList.add('hidden'); };
+   function setAuthTab(mode) {
+      const isLogin = mode === 'login';
+      const tabLogin = document.getElementById('tab-login');
+      const tabRegister = document.getElementById('tab-register');
 
+      document.getElementById('form-login').classList.toggle('hidden', !isLogin);
+      document.getElementById('form-register').classList.toggle('hidden', isLogin);
+      document.getElementById('auth-feedback').classList.add('hidden');
+
+      tabLogin.className = isLogin
+        ? 'py-2 rounded-xl text-sm font-bold bg-white text-blue-700 cursor-pointer shadow-sm'
+        : 'py-2 rounded-xl text-sm font-bold text-slate-600 cursor-pointer';
+
+      tabRegister.className = !isLogin
+        ? 'py-2 rounded-xl text-sm font-bold bg-white text-blue-700 cursor-pointer shadow-sm'
+        : 'py-2 rounded-xl text-sm font-bold text-slate-600 cursor-pointer';
+    }
+
+    document.getElementById('tab-login').onclick = () => setAuthTab('login');
+    document.getElementById('tab-register').onclick = () => setAuthTab('register');
+    
     const $ = id => document.getElementById(id);
 
     $('form-login').onsubmit = async e => {
