@@ -514,22 +514,38 @@
 
     document.getElementById('auth-kitty-avatar').innerHTML = getKittyImg('happy');
    function setAuthTab(mode) {
-      const isLogin = mode === 'login';
-      const tabLogin = document.getElementById('tab-login');
-      const tabRegister = document.getElementById('tab-register');
+  const isLogin = mode === 'login';
+  const tabLogin = document.getElementById('tab-login');
+  const tabRegister = document.getElementById('tab-register');
+  const formLogin = document.getElementById('form-login');
+  const formRegister = document.getElementById('form-register');
+  const activeForm = isLogin ? formLogin : formRegister;
+  const inactiveForm = isLogin ? formRegister : formLogin;
 
-      document.getElementById('form-login').classList.toggle('hidden', !isLogin);
-      document.getElementById('form-register').classList.toggle('hidden', isLogin);
-      document.getElementById('auth-feedback').classList.add('hidden');
+  document.getElementById('auth-feedback').classList.add('hidden');
 
-      tabLogin.className = isLogin
-        ? 'py-2 rounded-xl text-sm font-bold bg-white text-blue-700 cursor-pointer shadow-sm'
-        : 'py-2 rounded-xl text-sm font-bold text-slate-600 cursor-pointer';
+  tabLogin.className = isLogin
+    ? 'py-2 rounded-xl text-sm font-bold bg-white text-blue-700 cursor-pointer shadow-sm'
+    : 'py-2 rounded-xl text-sm font-bold text-slate-600 cursor-pointer';
 
-      tabRegister.className = !isLogin
-        ? 'py-2 rounded-xl text-sm font-bold bg-white text-blue-700 cursor-pointer shadow-sm'
-        : 'py-2 rounded-xl text-sm font-bold text-slate-600 cursor-pointer';
-    }
+  tabRegister.className = !isLogin
+    ? 'py-2 rounded-xl text-sm font-bold bg-white text-blue-700 cursor-pointer shadow-sm'
+    : 'py-2 rounded-xl text-sm font-bold text-slate-600 cursor-pointer';
+
+  inactiveForm.classList.add('is-switching');
+  setTimeout(() => {
+    inactiveForm.classList.add('hidden');
+    inactiveForm.classList.remove('is-switching');
+
+    activeForm.classList.remove('hidden');
+    activeForm.classList.add('is-switching');
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        activeForm.classList.remove('is-switching');
+      });
+    });
+  }, 120);
+}
 
     document.getElementById('tab-login').onclick = () => setAuthTab('login');
     document.getElementById('tab-register').onclick = () => setAuthTab('register');
