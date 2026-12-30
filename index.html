@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minhas Finanças — Hello Kitty</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --milk-bg: rgba(255, 255, 255, 0.80);
+      --milk-border: rgba(255, 255, 255, 0.65);
+      --input-baby: #dceeff;
+      --input-baby-focus: #cbe4ff;
+      --ink: #18222f;
+      --muted: #526277;
+    }
+
+    * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    html, body { margin: 0; padding: 0; min-height: 100vh; color: var(--ink); overflow-x: hidden; }
+
+    .wallpaper-layer {
+      position: fixed; inset: 0; z-index: -2; pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(255, 192, 203, 0.65), transparent 42%),
+        radial-gradient(circle at 85% 18%, rgba(186, 224, 255, 0.78), transparent 45%),
+        radial-gradient(circle at 70% 85%, rgba(216, 200, 255, 0.65), transparent 42%),
+        linear-gradient(135deg, #f8e8f2 0%, #e4f1fe 50%, #f1ecff 100%);
+      background-size: cover; background-position: center; background-repeat: no-repeat;
+    }
+
+    .wallpaper-overlay {
+      position: fixed; inset: 0; z-index: -1; pointer-events: none;
+      background: rgba(255, 255, 255, 0.22); backdrop-filter: blur(4px);
+    }
+
+    .milk-card {
+      background: var(--milk-bg); backdrop-filter: blur(12px);
+      border: 1px solid var(--milk-border); border-radius: 18px;
+      box-shadow: 0 12px 32px rgba(24, 34, 47, 0.08);
+    }
+
+    .milk-card-soft {
+      background: rgba(255, 255, 255, 0.68); backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 16px;
+    }
+
+    .baby-input {
+      width: 100%; background-color: var(--input-baby); color: var(--ink);
+      border: 1.5px solid rgba(59, 130, 246, 0.18); border-radius: 12px;
+      padding: 0.65rem 0.9rem; font-size: 0.93rem; font-weight: 500; outline: none;
+    }
+    .baby-input:focus { background-color: var(--input-baby-focus); border-color: rgba(37, 99, 235, 0.55); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+      color: #fff; border-radius: 12px; font-weight: 600; padding: 0.68rem 1.15rem; cursor: pointer;
+    }
+    .btn-soft {
+      background: rgba(220, 238, 255, 0.78); color: var(--ink);
+      border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px; font-weight: 600; cursor: pointer;
+    }
+
+    .nav-pill {
+      display: flex; align-items: center; gap: 0.65rem; padding: 0.68rem 0.95rem;
+      border-radius: 14px; font-weight: 600; font-size: 0.92rem; color: var(--muted);
+      border-left: 4px solid transparent; cursor: pointer;
+    }
+    .nav-pill.active { background: #cfe6ff; color: #163254; border-left-color: #2563eb; }
+
+    .progress-track { width: 100%; height: 10px; background: rgba(24, 34, 47, 0.08); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; border-radius: 999px; transition: width 0.4s ease; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(24, 34, 47, 0.35); backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center; z-index: 9000; padding: 1rem;
+    }
+    .modal-backdrop.hidden { display: none; }
+
+    #toast-container {
+      position: fixed; top: 1rem; right: 1rem; left: 1rem; z-index: 9999;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; pointer-events: none;
+    }
+    .toast-item {
+      pointer-events: auto; background: rgba(255, 255, 255, 0.95); border-radius: 14px;
+      padding: 0.72rem 1rem; box-shadow: 0 10px 28px rgba(24, 34, 47, 0.14);
+      font-size: 0.88rem; font-weight: 600; display: flex; align-items: center; gap: 0.55rem;
+    }
+
+    .mobile-nav-scroll { -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .mobile-nav-scroll::-webkit-scrollbar { display: none; }
+
+    @media (max-width: 640px) {
+      .nav-pill { flex: 0 0 auto; white-space: nowrap; border-left-width: 0; border-bottom: 3px solid transparent; padding: 0.55rem 0.8rem; font-size: 0.85rem; }
+      .nav-pill.active { border-bottom-color: #2563eb; }
+      #cards-bars-chart, #reports-chart-container { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      #cards-bars-chart svg, #reports-chart-container svg { min-width: 540px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="wallpaper-layer" class="wallpaper-layer"></div>
+  <div class="wallpaper-overlay"></div>
+  <div id="toast-container"></div>
+
+  <!-- AUTH -->
+  <section id="auth-screen" class="min-h-screen w-full flex items-center justify-center p-4">
+    <div class="milk-card w-full max-w-md p-6 sm:p-8">
+      <div class="flex flex-col items-center text-center mb-5">
+        <div id="auth-kitty-avatar" class="w-24 h-24 rounded-full bg-white/90 p-1.5 shadow border-2 border-pink-200 overflow-hidden mb-3"></div>
+        <h1 class="text-2xl font-extrabold text-slate-800">Minhas Finanças</h1>
+        <p class="text-xs text-slate-600 mt-1">Vercel + Supabase Auth & Postgres</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-200/60 mb-5">
+        <button id="tab-login" type="button" class="py-2 rounded-xl text-sm font-bold bg-white text-blue-700 cursor-pointer">Entrar</button>
+        <button id="tab-register" type="button" class="py-2 rounded-xl text-sm font-bold text-slate-600 cursor-pointer">Criar conta</button>
+      </div>
+
+      <div id="auth-feedback" class="hidden mb-4 text-sm font-medium rounded-xl px-4 py-2.5 border bg-rose-50 text-rose-700 border-rose-200"></div>
+
+      <form id="form-login" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">E-mail</label>
+          <input id="login-email" type="email" class="baby-input" placeholder="voce@exemplo.com" required />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Senha</label>
+          <input id="login-password" type="password" class="baby-input" placeholder="Sua senha" required />
+        </div>
+        <button type="submit" class="btn-primary w-full text-sm">Entrar</button>
+        <div class="text-center">
+          <button type="button" id="btn-reset-password" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer">
+            Enviar e-mail de recuperação de senha
+          </button>
+        </div>
+      </form>
+
+      <form id="form-register" class="space-y-3.5 hidden">
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nome de exibição</label>
+          <input id="reg-name" type="text" class="baby-input" placeholder="Ex.: Charles" required />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">E-mail</label>
+          <input id="reg-email" type="email" class="baby-input" placeholder="voce@exemplo.com" required />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Senha (mín. 6 caracteres)</label>
+          <input id="reg-password" type="password" class="baby-input" minlength="6" required />
+        </div>
+        <button type="submit" class="btn-primary w-full text-sm">Criar conta</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- APP -->
+  <div id="app-screen" class="hidden min-h-screen w-full p-2.5 sm:p-5 lg:p-6">
+    <div class="max-w-[1400px] mx-auto flex flex-col lg:flex-row gap-4 items-start">
+      <aside class="milk-card w-full lg:w-[265px] shrink-0 p-4 lg:sticky lg:top-6 flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-300/45">
+          <div class="flex items-center gap-3 min-w-0">
+            <label class="cursor-pointer shrink-0">
+              <img id="sidebar-avatar" src="" alt="Avatar" class="w-12 h-12 rounded-full object-cover border-2 border-white bg-blue-100" />
+              <input type="file" id="sidebar-avatar-input" accept="image/*" class="hidden" />
+            </label>
+            <div class="min-w-0">
+              <h2 id="sidebar-name" class="font-bold text-slate-800 truncate text-sm">Usuário</h2>
+              <p id="sidebar-email" class="text-[11px] text-slate-500 truncate"></p>
+            </div>
+          </div>
+          <button id="btn-logout" type="button" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">Sair</button>
+        </div>
+
+        <nav class="flex overflow-x-auto lg:grid lg:grid-cols-1 gap-1.5 mobile-nav-scroll">
+          <button type="button" data-section="overview" class="nav-pill active">Visão geral</button>
+          <button type="button" data-section="categories" class="nav-pill">Categorias</button>
+          <button type="button" data-section="transactions" class="nav-pill">Lançamentos</button>
+          <button type="button" data-section="cards" class="nav-pill">Cartões</button>
+          <button type="button" data-section="reports" class="nav-pill">Relatórios</button>
+        </nav>
+
+        <div class="pt-2 border-t border-slate-300/45 grid grid-cols-2 lg:grid-cols-1 gap-2">
+          <label class="btn-soft py-2 px-3 text-xs text-center cursor-pointer">
+            Wallpaper
+            <input type="file" id="app-wallpaper-input" accept="image/*" class="hidden" />
+          </label>
+          <button id="btn-kitty-settings" type="button" class="text-xs font-semibold text-pink-700 bg-pink-50 border border-pink-200 py-2 px-3 rounded-xl cursor-pointer">
+            🎀 Hello Kitty
+          </button>
+        </div>
+      </aside>
+
+      <main class="flex-1 w-full min-w-0 flex flex-col gap-4">
+        <header class="milk-card px-4 py-3.5 flex flex-col gap-3">
+          <h1 id="page-title" class="text-lg sm:text-xl font-extrabold text-slate-800">Visão geral</h1>
+          <div class="flex items-center gap-2 flex-wrap">
+            <label for="month-selector" class="text-xs font-bold uppercase text-slate-500">Mês:</label>
+            <input id="month-selector" type="month" class="baby-input flex-1 sm:flex-initial sm:!w-auto !py-2 !px-3 text-sm" />
+            <label for="salary-input" class="text-xs font-bold uppercase text-slate-500">Salário:</label>
+            <input id="salary-input" type="number" min="0" step="0.01" class="baby-input w-28 sm:!w-36 !py-2 !px-3 text-sm" placeholder="0,00" />
+          </div>
+        </header>
+
+        <section id="section-overview" class="flex flex-col gap-4">
+          <div class="grid grid-cols-1 xl:grid-cols-12 gap-3.5">
+            <div class="xl:col-span-4 milk-card p-4 flex items-center gap-3.5">
+              <div id="overall-kitty-box" class="w-20 h-20 rounded-2xl bg-white/90 p-1 shrink-0 overflow-hidden"></div>
+              <div>
+                <span id="overall-status-badge" class="inline-block text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full mb-1">--</span>
+                <h3 class="text-sm font-extrabold text-slate-800">Humor geral do mês</h3>
+                <p id="overall-status-desc" class="text-xs text-slate-600">--</p>
+              </div>
+            </div>
+            <div class="xl:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div class="milk-card p-4"><span class="text-xs font-bold uppercase text-slate-500">Meta Total</span><p id="kpi-total-goal" class="text-xl font-extrabold mt-1">R$ 0,00</p></div>
+              <div class="milk-card p-4"><span class="text-xs font-bold uppercase text-slate-500">Gasto Total</span><p id="kpi-total-spent" class="text-xl font-extrabold text-blue-700 mt-1">R$ 0,00</p></div>
+              <div class="milk-card p-4"><span class="text-xs font-bold uppercase text-slate-500">Saldo</span><p id="kpi-balance" class="text-xl font-extrabold text-emerald-600 mt-1">R$ 0,00</p></div>
+            </div>
+          </div>
+          <div id="overview-categories-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+          <div class="milk-card p-4"><h2 class="text-base font-bold mb-2">Últimos lançamentos</h2><div id="overview-recent-list" class="divide-y divide-slate-200/70"></div></div>
+        </section>
+
+        <section id="section-categories" class="hidden flex-col gap-4">
+          <div class="milk-card p-5">
+            <h2 class="text-base font-extrabold mb-3">Nova categoria</h2>
+            <form id="form-category" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-5"><label class="block text-xs font-bold text-slate-600 mb-1">Nome</label><input id="cat-name" type="text" class="baby-input" required /></div>
+              <div class="sm:col-span-4"><label class="block text-xs font-bold text-slate-600 mb-1">Meta mensal</label><input id="cat-goal" type="number" min="0" step="0.01" class="baby-input" /></div>
+              <div class="sm:col-span-1"><label class="block text-xs font-bold text-slate-600 mb-1">Cor</label><input id="cat-color" type="color" value="#3b82f6" class="h-[44px] w-full rounded-xl p-1 bg-[#dceeff]" /></div>
+              <div class="sm:col-span-2"><button type="submit" class="btn-primary w-full text-sm">Salvar</button></div>
+            </form>
+          </div>
+          <div id="categories-list-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+        </section>
+
+        <section id="section-transactions" class="hidden flex-col gap-4">
+          <div class="milk-card p-5">
+            <h2 class="text-base font-extrabold mb-3">Novo lançamento</h2>
+            <form id="form-transaction" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-600 mb-1">Data</label><input id="tx-date" type="date" class="baby-input" required /></div>
+              <div class="sm:col-span-3"><label class="block text-xs font-bold text-slate-600 mb-1">Categoria</label><select id="tx-category" class="baby-input"></select></div>
+              <div class="sm:col-span-3"><label class="block text-xs font-bold text-slate-600 mb-1">Descrição</label><input id="tx-desc" type="text" class="baby-input" required /></div>
+              <div class="sm:col-span-2"><label class="block text-xs font-bold text-slate-600 mb-1">Valor</label><input id="tx-amount" type="number" min="0.01" step="0.01" class="baby-input" required /></div>
+              <div class="sm:col-span-2"><button type="submit" class="btn-primary w-full text-sm">Adicionar</button></div>
+            </form>
+          </div>
+          <div class="milk-card p-4 overflow-x-auto">
+            <table class="w-full text-left min-w-[500px]">
+              <thead><tr class="text-xs uppercase text-slate-500 border-b"><th class="py-2 px-2">Data</th><th class="py-2 px-2">Categoria</th><th class="py-2 px-2">Descrição</th><th class="py-2 px-2 text-right">Valor</th><th class="py-2 px-2 text-right">Ação</th></tr></thead>
+              <tbody id="tx-table-body" class="divide-y divide-slate-200/70 text-sm"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="section-cards" class="hidden flex-col gap-4">
+          <div class="milk-card p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex gap-2">
+                <select id="card-filter-select" class="baby-input !py-2 text-sm"></select>
+                <select id="card-year-select" class="baby-input !w-24 !py-2 text-sm"></select>
+              </div>
+              <span id="card-limit-info" class="text-xs font-bold text-slate-600">Limite: R$ 0,00</span>
+            </div>
+            <p id="card-month-total" class="text-2xl font-extrabold text-slate-800 mb-3">R$ 0,00</p>
+            <div id="cards-bars-chart" class="w-full h-48"></div>
+          </div>
+
+          <div class="milk-card p-5">
+            <h2 class="text-base font-extrabold mb-3">Novo lançamento no cartão</h2>
+            <form id="form-card-tx" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-6"><label class="block text-xs font-bold text-slate-600 mb-1">Cartão</label><select id="card-tx-card" class="baby-input" required></select></div>
+              <div class="sm:col-span-6"><label class="block text-xs font-bold text-slate-600 mb-1">Categoria</label><select id="card-tx-category" class="baby-input"></select></div>
+              <div class="sm:col-span-4"><label class="block text-xs font-bold text-slate-600 mb-1">Data</label><input id="card-tx-date" type="date" class="baby-input" required /></div>
+              <div class="sm:col-span-5"><label class="block text-xs font-bold text-slate-600 mb-1">Descrição</label><input id="card-tx-desc" type="text" class="baby-input" required /></div>
+              <div class="sm:col-span-3"><label class="block text-xs font-bold text-slate-600 mb-1">Valor total</label><input id="card-tx-amount" type="number" min="0.01" step="0.01" class="baby-input" required /></div>
+              <div class="sm:col-span-4"><label class="block text-xs font-bold text-slate-600 mb-1">Meses futuros extra</label><input id="card-tx-future-months" type="number" min="0" max="24" value="0" class="baby-input" /></div>
+              <div class="col-span-full sm:col-span-8 flex flex-col sm:flex-row sm:items-center gap-3 pt-1 sm:pt-5 text-xs font-semibold">
+                <label class="inline-flex items-center gap-2 cursor-pointer"><input id="card-tx-split" type="checkbox" class="w-4 h-4 accent-blue-600" /> Parcelar entre os meses</label>
+                <label class="inline-flex items-center gap-2 cursor-pointer"><input id="card-tx-sync" type="checkbox" checked class="w-4 h-4 accent-blue-600" /> Enviar para lançamentos</label>
+              </div>
+              <div class="col-span-full"><button type="submit" class="btn-primary w-full text-sm">Salvar lançamento</button></div>
+            </form>
+          </div>
+
+          <div class="milk-card p-5">
+            <h2 class="text-base font-extrabold mb-3">Meus cartões</h2>
+            <form id="form-card" class="grid grid-cols-2 sm:grid-cols-12 gap-2.5 mb-4">
+              <input id="card-name" type="text" class="baby-input col-span-2 sm:col-span-5" placeholder="Nome (ex.: Nubank)" required />
+              <input id="card-limit" type="number" min="0" step="0.01" class="baby-input col-span-2 sm:col-span-3" placeholder="Limite" />
+              <input id="card-closing" type="number" min="1" max="31" value="1" class="baby-input sm:col-span-1" />
+              <input id="card-due" type="number" min="1" max="31" value="10" class="baby-input sm:col-span-1" />
+              <button type="submit" class="btn-primary col-span-2 sm:col-span-2 text-sm">Adicionar</button>
+            </form>
+            <div id="cards-list-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4"></div>
+            <div id="cards-tx-list" class="divide-y divide-slate-200/70"></div>
+          </div>
+        </section>
+
+        <section id="section-reports" class="hidden flex-col gap-4">
+          <div class="milk-card p-5">
+            <h2 class="text-base font-extrabold mb-3">Comparativo 6 meses</h2>
+            <div id="reports-chart-container" class="w-full h-56"></div>
+          </div>
+          <div class="milk-card p-5 flex items-center gap-4">
+            <div id="reports-mood-kitty" class="w-24 h-24 rounded-2xl bg-white p-1 overflow-hidden shrink-0"></div>
+            <div><h3 id="reports-mood-title" class="text-lg font-extrabold">--</h3><p id="reports-mood-desc" class="text-xs text-slate-600">--</p></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL KITTY -->
+  <div id="kitty-modal" class="modal-backdrop hidden">
+    <div class="milk-card w-full max-w-lg p-5">
+      <div class="flex justify-between items-center mb-3">
+        <h3 class="font-extrabold text-slate-800">Hello Kitty personalizada</h3>
+        <button id="btn-close-kitty-modal" type="button" class="font-bold px-2 cursor-pointer">✕</button>
+      </div>
+      <div class="grid grid-cols-3 gap-3 text-center">
+        <div class="milk-card-soft p-3"><div id="prev-happy" class="w-16 h-16 mx-auto mb-2 overflow-hidden rounded-xl"></div><label class="text-xs font-bold text-blue-700 cursor-pointer">Feliz<input type="file" data-kitty="happy" accept="image/*" class="hidden" /></label></div>
+        <div class="milk-card-soft p-3"><div id="prev-normal" class="w-16 h-16 mx-auto mb-2 overflow-hidden rounded-xl"></div><label class="text-xs font-bold text-blue-700 cursor-pointer">Normal<input type="file" data-kitty="normal" accept="image/*" class="hidden" /></label></div>
+        <div class="milk-card-soft p-3"><div id="prev-sad" class="w-16 h-16 mx-auto mb-2 overflow-hidden rounded-xl"></div><label class="text-xs font-bold text-blue-700 cursor-pointer">Triste<input type="file" data-kitty="sad" accept="image/*" class="hidden" /></label></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://SEU-PROJETO.supabase.co';
+    const SUPABASE_ANON_KEY = 'SUA_ANON_KEY';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const DEFAULT_KITTY = {
+      happy: '/kitty/kitty-happy.gif',
+      normal: '/kitty/kitty-normal.jpg',
+      sad: '/kitty/kitty-sad.jpg'
+    };
+
+    const state = {
+      user: null,
+      profile: { display_name: '', avatar_url: '', wallpaper_login: '', wallpaper_app: '', kitty_happy: '', kitty_normal: '', kitty_sad: '' },
+      categories: [],
+      transactions: [],
+      cards: [],
+      cardTransactions: [],
+      salaries: {}
+    };
+
+    const fmt = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    const monthNow = () => new Date().toISOString().slice(0, 7);
+    const todayNow = () => new Date().toISOString().slice(0, 10);
+    const selMonth = () => document.getElementById('month-selector').value || monthNow();
+
+    function toast(msg, err = false) {
+      const el = document.createElement('div');
+      el.className = 'toast-item';
+      el.innerHTML = `<span style="width:9px;height:9px;border-radius:99px;background:${err ? '#f43f5e' : '#10b981'}"></span><span>${esc(msg)}</span>`;
+      document.getElementById('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function getKittyImg(mood) {
+      const src = state.profile[`kitty_${mood}`] || DEFAULT_KITTY[mood] || DEFAULT_KITTY.normal;
+      const cls = mood === 'normal' && !state.profile.kitty_normal ? 'object-contain bg-black mix-blend-lighten' : 'object-contain bg-white';
+      return `<img src="${src}" alt="Hello Kitty ${mood}" class="w-full h-full rounded-xl ${cls}" />`;
+    }
+
+    function moodFrom(spent, goal) {
+      if (!goal || goal <= 0) return { mood: 'normal', label: 'Sem meta', pct: 0, color: '#f59e0b', bg: '#fef3c7', text: '#92400e' };
+      const pct = (spent / goal) * 100;
+      if (pct <= 75) return { mood: 'happy', label: 'Feliz', pct, color: '#10b981', bg: '#d1fae5', text: '#065f46' };
+      if (pct <= 100) return { mood: 'normal', label: 'Normal', pct, color: '#f59e0b', bg: '#fef3c7', text: '#92400e' };
+      return { mood: 'sad', label: 'Triste', pct, color: '#f43f5e', bg: '#ffe4e6', text: '#9f1239' };
+    }
+
+    function addMonthsYM(ym, delta) {
+      const [y, m] = ym.split('-').map(Number);
+      const total = (y * 12 + (m - 1)) + delta;
+      return `${String(Math.floor(total / 12)).padStart(4, '0')}-${String((total % 12) + 1).padStart(2, '0')}`;
+    }
+
+    function splitInstallments(total, count, split) {
+      if (!split || count <= 1) return Array.from({ length: count }, () => Number(total));
+      const cents = Math.round(Number(total) * 100);
+      const base = Math.floor(cents / count);
+      const rem = cents - base * count;
+      return Array.from({ length: count }, (_, i) => (base + (i === count - 1 ? rem : 0)) / 100);
+    }
+
+    async function uploadStorage(file, folder) {
+      const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+      const path = `${state.user.id}/${folder}_${Date.now()}.${ext}`;
+      const { error } = await sb.storage.from('uploads').upload(path, file, { upsert: true });
+      if (error) throw error;
+      const { data } = sb.storage.from('uploads').getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    async function loadAll() {
+      const uid = state.user.id;
+      const [prof, cats, txs, cards, cardTxs, sals] = await Promise.all([
+        sb.from('perfis').select('*').eq('user_id', uid).maybeSingle(),
+        sb.from('categorias').select('*').eq('user_id', uid).order('name'),
+        sb.from('lancamentos').select('*').eq('user_id', uid).order('date', { ascending: false }),
+        sb.from('cartoes').select('*').eq('user_id', uid).order('nome'),
+        sb.from('lancamentos_cartao').select('*').eq('user_id', uid).order('mes_referencia', { ascending: false }),
+        sb.from('salarios_mensais').select('*').eq('user_id', uid)
+      ]);
+
+      if (!prof.data) {
+        const display_name = state.user.user_metadata?.display_name || state.user.email.split('@')[0];
+        await sb.from('perfis').insert({ user_id: uid, display_name });
+        state.profile = { ...state.profile, display_name };
+      } else state.profile = prof.data;
+
+      state.categories = cats.data || [];
+      state.transactions = txs.data || [];
+      state.cards = cards.data || [];
+      state.cardTransactions = cardTxs.data || [];
+      state.salaries = Object.fromEntries((sals.data || []).map(r => [r.mes, Number(r.valor)]));
+
+      document.getElementById('sidebar-name').textContent = state.profile.display_name || state.user.email;
+      document.getElementById('sidebar-email').textContent = state.user.email;
+      if (state.profile.avatar_url) document.getElementById('sidebar-avatar').src = state.profile.avatar_url;
+      document.getElementById('wallpaper-layer').style.backgroundImage = state.profile.wallpaper_app ? `url("${state.profile.wallpaper_app}")` : '';
+      document.getElementById('salary-input').value = state.salaries[selMonth()] || '';
+      render();
+    }
+
+    function render() {
+      const m = selMonth();
+      const monthTxs = state.transactions.filter(t => t.date.startsWith(m));
+      const totalGoal = state.categories.reduce((a, c) => a + Number(c.goal || 0), 0);
+      const totalSpent = monthTxs.reduce((a, t) => a + Number(t.amount || 0), 0);
+      const salary = Number(state.salaries[m] || 0);
+      const mInfo = moodFrom(totalSpent, totalGoal);
+
+      document.getElementById('overall-kitty-box').innerHTML = getKittyImg(mInfo.mood);
+      const badge = document.getElementById('overall-status-badge');
+      badge.textContent = mInfo.label; badge.style.background = mInfo.bg; badge.style.color = mInfo.text;
+      document.getElementById('overall-status-desc').textContent = `${mInfo.pct.toFixed(0)}% da meta mensal`;
+      document.getElementById('kpi-total-goal').textContent = fmt(totalGoal);
+      document.getElementById('kpi-total-spent').textContent = fmt(totalSpent);
+      document.getElementById('kpi-balance').textContent = fmt(salary - totalSpent);
+
+      document.getElementById('overview-categories-grid').innerHTML = state.categories.map(c => {
+        const spent = monthTxs.filter(t => t.category_id === c.id).reduce((a, t) => a + Number(t.amount || 0), 0);
+        const info = moodFrom(spent, c.goal);
+        return `<div class="milk-card p-4 flex flex-col gap-2.5"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl overflow-hidden shrink-0">${getKittyImg(info.mood)}</div><div class="min-w-0 flex-1"><h3 class="font-bold text-sm truncate">${esc(c.name)}</h3><p class="text-xs text-slate-500">${fmt(spent)} / ${c.goal ? fmt(c.goal) : 'Sem meta'}</p></div></div><div class="progress-track"><div class="progress-fill" style="width:${c.goal ? Math.min(info.pct, 100) : 0}%;background:${info.color}"></div></div></div>`;
+      }).join('');
+
+      document.getElementById('overview-recent-list').innerHTML = monthTxs.slice(0, 5).map(t => `<div class="py-2 flex justify-between text-sm"><span>${esc(t.description)}</span><strong>${fmt(t.amount)}</strong></div>`).join('') || '<p class="text-xs text-slate-500 py-3">Sem lançamentos.</p>';
+
+      document.getElementById('categories-list-grid').innerHTML = state.categories.map(c => `<div class="milk-card-soft p-3.5 flex justify-between items-center"><div><p class="font-bold text-sm">${esc(c.name)}</p><p class="text-xs text-slate-500">${fmt(c.goal)}</p></div><button onclick="delCat('${c.id}')" class="text-xs font-bold text-rose-600 cursor-pointer">Excluir</button></div>`).join('');
+
+      const catOpts = state.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+      document.getElementById('tx-category').innerHTML = `<option value="">Sem categoria</option>${catOpts}`;
+      document.getElementById('card-tx-category').innerHTML = `<option value="">Sem categoria</option>${catOpts}`;
+      document.getElementById('tx-table-body').innerHTML = monthTxs.map(t => {
+        const cat = state.categories.find(c => c.id === t.category_id);
+        return `<tr><td class="py-2 px-2">${t.date}</td><td class="py-2 px-2">${esc(cat?.name || '-')}</td><td class="py-2 px-2">${esc(t.description)}</td><td class="py-2 px-2 text-right font-bold">${fmt(t.amount)}</td><td class="py-2 px-2 text-right"><button onclick="delTx('${t.id}')" class="text-rose-600 text-xs font-bold cursor-pointer">Excluir</button></td></tr>`;
+      }).join('');
+
+      // Cartões
+      const cardSel = document.getElementById('card-filter-select');
+      const prevCard = cardSel.value || 'all';
+      cardSel.innerHTML = `<option value="all">Todos os cartões</option>` + state.cards.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+      cardSel.value = prevCard;
+      document.getElementById('card-tx-card').innerHTML = state.cards.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+
+      const yearSel = document.getElementById('card-year-select');
+      const [sy, sm] = m.split('-');
+      const years = [...new Set([sy, ...state.cardTransactions.map(t => t.mes_referencia.slice(0, 4))])].sort().reverse();
+      yearSel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+      yearSel.value = years.includes(yearSel.value) ? yearSel.value : sy;
+
+      const scopedCards = state.cardTransactions.filter(t => cardSel.value === 'all' || t.cartao_id === cardSel.value);
+      const activeYM = `${yearSel.value}-${sm}`;
+      const monthCardTotal = scopedCards.filter(t => t.mes_referencia === activeYM).reduce((a, t) => a + Number(t.amount || 0), 0);
+      document.getElementById('card-month-total').textContent = fmt(monthCardTotal);
+      const totalLim = cardSel.value === 'all' ? state.cards.reduce((a, c) => a + Number(c.limite || 0), 0) : Number(state.cards.find(c => c.id === cardSel.value)?.limite || 0);
+      document.getElementById('card-limit-info').textContent = `Limite: ${fmt(totalLim)}`;
+
+      const labels = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+      const vals = labels.map((l, i) => {
+        const ym = `${yearSel.value}-${String(i + 1).padStart(2, '0')}`;
+        return { l, ym, sum: scopedCards.filter(t => t.mes_referencia === ym).reduce((a, t) => a + Number(t.amount || 0), 0) };
+      });
+      const maxBar = Math.max(100, ...vals.map(v => v.sum));
+      document.getElementById('cards-bars-chart').innerHTML = `<svg viewBox="0 0 720 200" class="w-full h-full">${vals.map((v, i) => {
+        const h = Math.max((v.sum / maxBar) * 155, v.sum > 0 ? 8 : 4);
+        const x = 16 + i * 57.3 + 9;
+        const active = v.ym === activeYM;
+        return `<rect x="${x}" y="${172 - h}" width="39" height="${h}" rx="8" fill="${active ? '#1e3a5f' : '#bae6fd'}"/><text x="${x + 19.5}" y="194" text-anchor="middle" font-size="11" fill="${active ? '#1e3a5f' : '#64748b'}">${v.l}</text>`;
+      }).join('')}</svg>`;
+
+      document.getElementById('cards-list-grid').innerHTML = state.cards.map(c => `<div class="milk-card-soft p-3 flex justify-between items-center"><div><p class="font-bold text-sm">${esc(c.nome)}</p><p class="text-xs text-slate-500">Limite ${fmt(c.limite)}</p></div><button onclick="delCard('${c.id}')" class="text-xs font-bold text-rose-600 cursor-pointer">Excluir</button></div>`).join('');
+      document.getElementById('cards-tx-list').innerHTML = scopedCards.filter(t => t.mes_referencia === activeYM).map(t => `<div class="py-2 flex justify-between text-sm"><span>${esc(t.description)}</span><strong>${fmt(t.amount)}</strong></div>`).join('') || '<p class="text-xs text-slate-500 py-2">Sem faturas neste mês.</p>';
+
+      document.getElementById('reports-mood-kitty').innerHTML = getKittyImg(mInfo.mood);
+      document.getElementById('reports-mood-title').textContent = mInfo.label;
+      document.getElementById('reports-mood-desc').textContent = `Gasto de ${fmt(totalSpent)} em ${m}.`;
+    }
+
+    window.delCat = async id => { await sb.from('categorias').delete().eq('id', id); await loadAll(); toast('Categoria removida.'); };
+    window.delTx = async id => { await sb.from('lancamentos').delete().eq('id', id); await loadAll(); toast('Lançamento removido.'); };
+    window.delCard = async id => { await sb.from('cartoes').delete().eq('id', id); await loadAll(); toast('Cartão removido.'); };
+
+    document.getElementById('auth-kitty-avatar').innerHTML = getKittyImg('happy');
+    document.getElementById('tab-login').onclick = () => { document.getElementById('form-login').classList.remove('hidden'); document.getElementById('form-register').classList.add('hidden'); };
+    document.getElementById('tab-register').onclick = () => { document.getElementById('form-register').classList.remove('hidden'); document.getElementById('form-login').classList.add('hidden'); };
+
+    document.getElementById('form-login').onsubmit = async e => {
+      e.preventDefault();
+      const { error } = await sb.auth.signInWithPassword({ email: login-email.value.trim(), password: login-password.value });
+      if (error) { auth-feedback.textContent = error.message; auth-feedback.classList.remove('hidden'); }
+    };
+
+    document.getElementById('form-register').onsubmit = async e => {
+      e.preventDefault();
+      const { error } = await sb.auth.signUp({ email: reg-email.value.trim(), password: reg-password.value, options: { data: { display_name: reg-name.value.trim() } } });
+      if (error) return toast(error.message, true);
+      toast('Conta criada! Verifique seu e-mail se a confirmação estiver ativa.');
+    };
+
+    document.getElementById('btn-reset-password').onclick = async () => {
+      const email = document.getElementById('login-email').value.trim();
+      if (!email) return toast('Digite seu e-mail primeiro.', true);
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
+      toast(error ? error.message : 'E-mail de recuperação enviado.', !!error);
+    };
+
+    document.getElementById('btn-logout').onclick = () => sb.auth.signOut();
+
+    document.querySelectorAll('.nav-pill').forEach(btn => btn.onclick = () => {
+      document.querySelectorAll('.nav-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      ['overview', 'categories', 'transactions', 'cards', 'reports'].forEach(s => document.getElementById(`section-${s}`).classList.toggle('hidden', s !== btn.dataset.section));
+    });
+
+    document.getElementById('month-selector').value = monthNow();
+    document.getElementById('tx-date').value = todayNow();
+    document.getElementById('card-tx-date').value = todayNow();
+    document.getElementById('month-selector').onchange = () => { document.getElementById('salary-input').value = state.salaries[selMonth()] || ''; render(); };
+    document.getElementById('card-filter-select').onchange = render;
+    document.getElementById('card-year-select').onchange = render;
+
+    document.getElementById('salary-input').onchange = async e => {
+      const mes = selMonth(), valor = Math.max(0, parseFloat(e.target.value) || 0);
+      await sb.from('salarios_mensais').upsert({ user_id: state.user.id, mes, valor });
+      state.salaries[mes] = valor; render(); toast('Salário salvo.');
+    };
+
+    document.getElementById('form-category').onsubmit = async e => {
+      e.preventDefault();
+      await sb.from('categorias').insert({ user_id: state.user.id, name: cat-name.value.trim(), goal: parseFloat(cat-goal.value) || 0, color: cat-color.value });
+      e.target.reset(); await loadAll(); toast('Categoria salva.');
+    };
+
+    document.getElementById('form-transaction').onsubmit = async e => {
+      e.preventDefault();
+      await sb.from('lancamentos').insert({ user_id: state.user.id, date: tx-date.value, category_id: tx-category.value || null, description: tx-desc.value.trim(), amount: parseFloat(tx-amount.value) });
+      e.target.reset(); tx-date.value = todayNow(); await loadAll(); toast('Lançamento salvo.');
+    };
+
+    document.getElementById('form-card').onsubmit = async e => {
+      e.preventDefault();
+      await sb.from('cartoes').insert({ user_id: state.user.id, nome: card-name.value.trim(), limite: parseFloat(card-limit.value) || 0, fechamento: parseInt(card-closing.value, 10) || 1, vencimento: parseInt(card-due.value, 10) || 10 });
+      e.target.reset(); await loadAll(); toast('Cartão criado.');
+    };
+
+    document.getElementById('form-card-tx').onsubmit = async e => {
+      e.preventDefault();
+      const cardId = card-tx-card.value;
+      const card = state.cards.find(c => c.id === cardId);
+      const future = Math.max(0, Math.min(24, parseInt(card-tx-future-months.value, 10) || 0));
+      const count = future + 1;
+      const split = card-tx-split.checked;
+      const sync = card-tx-sync.checked;
+      const values = splitInstallments(parseFloat(card-tx-amount.value), count, split);
+      const groupId = crypto.randomUUID().slice(0, 12);
+      const baseYM = card-tx-date.value.slice(0, 7);
+
+      for (let i = 0; i < count; i++) {
+        const ym = addMonthsYM(baseYM, i);
+        const suffix = count > 1 ? ` (${i + 1}/${count})` : '';
+        const desc = `${card-tx-desc.value.trim()}${suffix}`;
+        let lancId = null;
+        if (sync) {
+          const { data } = await sb.from('lancamentos').insert({ user_id: state.user.id, category_id: card-tx-category.value || null, date: `${ym}-${card-tx-date.value.slice(8, 10)}`, description: `[${card?.nome || 'Cartão'}] ${desc}`, amount: values[i] }).select('id').single();
+          lancId = data?.id || null;
+        }
+        await sb.from('lancamentos_cartao').insert({
+          user_id: state.user.id, cartao_id: cardId, category_id: card-tx-category.value || null,
+          grupo_recorrencia: groupId, mes_referencia: ym, parcela_atual: i + 1, total_parcelas: count,
+          date: `${ym}-${card-tx-date.value.slice(8, 10)}`, description: desc, amount: values[i], lancamento_id: lancId
+        });
+      }
+      e.target.reset(); card-tx-date.value = todayNow(); card-tx-sync.checked = true;
+      await loadAll(); toast(`Salvo em ${count} mês(es).`);
+    };
+
+    document.getElementById('sidebar-avatar-input').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      const url = await uploadStorage(f, 'avatar');
+      await sb.from('perfis').update({ avatar_url: url }).eq('user_id', state.user.id);
+      await loadAll();
+    };
+
+    document.getElementById('app-wallpaper-input').onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      const url = await uploadStorage(f, 'wall');
+      await sb.from('perfis').update({ wallpaper_app: url }).eq('user_id', state.user.id);
+      await loadAll();
+    };
+
+    document.getElementById('btn-kitty-settings').onclick = () => {
+      ['happy', 'normal', 'sad'].forEach(m => document.getElementById(`prev-${m}`).innerHTML = getKittyImg(m));
+      document.getElementById('kitty-modal').classList.remove('hidden');
+    };
+    document.getElementById('btn-close-kitty-modal').onclick = () => document.getElementById('kitty-modal').classList.add('hidden');
+    document.querySelectorAll('[data-kitty]').forEach(inp => inp.onchange = async e => {
+      const f = e.target.files[0]; if (!f) return;
+      const url = await uploadStorage(f, `kitty_${inp.dataset.kitty}`);
+      await sb.from('perfis').update({ [`kitty_${inp.dataset.kitty}`]: url }).eq('user_id', state.user.id);
+      await loadAll();
+      document.getElementById(`prev-${inp.dataset.kitty}`).innerHTML = getKittyImg(inp.dataset.kitty);
+    });
+
+    sb.auth.onAuthStateChange(async (_evt, session) => {
+      state.user = session?.user || null;
+      document.getElementById('auth-screen').classList.toggle('hidden', !!state.user);
+      document.getElementById('app-screen').classList.toggle('hidden', !state.user);
+      if (state.user) await loadAll();
+    });
+  </script>
+</body>
+</html>
