@@ -516,93 +516,138 @@
     document.getElementById('tab-login').onclick = () => { document.getElementById('form-login').classList.remove('hidden'); document.getElementById('form-register').classList.add('hidden'); };
     document.getElementById('tab-register').onclick = () => { document.getElementById('form-register').classList.remove('hidden'); document.getElementById('form-login').classList.add('hidden'); };
 
-    document.getElementById('form-login').onsubmit = async e => {
+    const $ = id => document.getElementById(id);
+
+    $('form-login').onsubmit = async e => {
       e.preventDefault();
-      const { error } = await sb.auth.signInWithPassword({ email: login-email.value.trim(), password: login-password.value });
-      if (error) { auth-feedback.textContent = error.message; auth-feedback.classList.remove('hidden'); }
+      const { error } = await sb.auth.signInWithPassword({
+        email: $('login-email').value.trim(),
+        password: $('login-password').value
+      });
+      if (error) {
+        $('auth-feedback').textContent = error.message;
+        $('auth-feedback').classList.remove('hidden');
+      }
     };
 
-    document.getElementById('form-register').onsubmit = async e => {
+    $('form-register').onsubmit = async e => {
       e.preventDefault();
-      const { error } = await sb.auth.signUp({ email: reg-email.value.trim(), password: reg-password.value, options: { data: { display_name: reg-name.value.trim() } } });
+      const { error } = await sb.auth.signUp({
+        email: $('reg-email').value.trim(),
+        password: $('reg-password').value,
+        options: { data: { display_name: $('reg-name').value.trim() } }
+      });
       if (error) return toast(error.message, true);
       toast('Conta criada! Verifique seu e-mail se a confirmação estiver ativa.');
     };
 
-    document.getElementById('btn-reset-password').onclick = async () => {
-      const email = document.getElementById('login-email').value.trim();
+    $('btn-reset-password').onclick = async () => {
+      const email = $('login-email').value.trim();
       if (!email) return toast('Digite seu e-mail primeiro.', true);
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
       toast(error ? error.message : 'E-mail de recuperação enviado.', !!error);
     };
 
-    document.getElementById('btn-logout').onclick = () => sb.auth.signOut();
+    $('btn-logout').onclick = () => sb.auth.signOut();
 
     document.querySelectorAll('.nav-pill').forEach(btn => btn.onclick = () => {
       document.querySelectorAll('.nav-pill').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      ['overview', 'categories', 'transactions', 'cards', 'reports'].forEach(s => document.getElementById(`section-${s}`).classList.toggle('hidden', s !== btn.dataset.section));
+      ['overview', 'categories', 'transactions', 'cards', 'reports'].forEach(s =>
+        $(`section-${s}`).classList.toggle('hidden', s !== btn.dataset.section)
+      );
     });
 
-    document.getElementById('month-selector').value = monthNow();
-    document.getElementById('tx-date').value = todayNow();
-    document.getElementById('card-tx-date').value = todayNow();
-    document.getElementById('month-selector').onchange = () => { document.getElementById('salary-input').value = state.salaries[selMonth()] || ''; render(); };
-    document.getElementById('card-filter-select').onchange = render;
-    document.getElementById('card-year-select').onchange = render;
+    $('month-selector').value = monthNow();
+    $('tx-date').value = todayNow();
+    $('card-tx-date').value = todayNow();
+    $('month-selector').onchange = () => { $('salary-input').value = state.salaries[selMonth()] || ''; render(); };
+    $('card-filter-select').onchange = render;
+    $('card-year-select').onchange = render;
 
-    document.getElementById('salary-input').onchange = async e => {
+    $('salary-input').onchange = async e => {
       const mes = selMonth(), valor = Math.max(0, parseFloat(e.target.value) || 0);
       await sb.from('salarios_mensais').upsert({ user_id: state.user.id, mes, valor });
       state.salaries[mes] = valor; render(); toast('Salário salvo.');
     };
 
-    document.getElementById('form-category').onsubmit = async e => {
+    $('form-category').onsubmit = async e => {
       e.preventDefault();
-      await sb.from('categorias').insert({ user_id: state.user.id, name: cat-name.value.trim(), goal: parseFloat(cat-goal.value) || 0, color: cat-color.value });
+      await sb.from('categorias').insert({
+        user_id: state.user.id,
+        name: $('cat-name').value.trim(),
+        goal: parseFloat($('cat-goal').value) || 0,
+        color: $('cat-color').value
+      });
       e.target.reset(); await loadAll(); toast('Categoria salva.');
     };
 
-    document.getElementById('form-transaction').onsubmit = async e => {
+    $('form-transaction').onsubmit = async e => {
       e.preventDefault();
-      await sb.from('lancamentos').insert({ user_id: state.user.id, date: tx-date.value, category_id: tx-category.value || null, description: tx-desc.value.trim(), amount: parseFloat(tx-amount.value) });
-      e.target.reset(); tx-date.value = todayNow(); await loadAll(); toast('Lançamento salvo.');
+      await sb.from('lancamentos').insert({
+        user_id: state.user.id,
+        date: $('tx-date').value,
+        category_id: $('tx-category').value || null,
+        description: $('tx-desc').value.trim(),
+        amount: parseFloat($('tx-amount').value)
+      });
+      e.target.reset(); $('tx-date').value = todayNow(); await loadAll(); toast('Lançamento salvo.');
     };
 
-    document.getElementById('form-card').onsubmit = async e => {
+    $('form-card').onsubmit = async e => {
       e.preventDefault();
-      await sb.from('cartoes').insert({ user_id: state.user.id, nome: card-name.value.trim(), limite: parseFloat(card-limit.value) || 0, fechamento: parseInt(card-closing.value, 10) || 1, vencimento: parseInt(card-due.value, 10) || 10 });
+      await sb.from('cartoes').insert({
+        user_id: state.user.id,
+        nome: $('card-name').value.trim(),
+        limite: parseFloat($('card-limit').value) || 0,
+        fechamento: parseInt($('card-closing').value, 10) || 1,
+        vencimento: parseInt($('card-due').value, 10) || 10
+      });
       e.target.reset(); await loadAll(); toast('Cartão criado.');
     };
 
-    document.getElementById('form-card-tx').onsubmit = async e => {
+    $('form-card-tx').onsubmit = async e => {
       e.preventDefault();
-      const cardId = card-tx-card.value;
+      const cardId = $('card-tx-card').value;
       const card = state.cards.find(c => c.id === cardId);
-      const future = Math.max(0, Math.min(24, parseInt(card-tx-future-months.value, 10) || 0));
+      const future = Math.max(0, Math.min(24, parseInt($('card-tx-future-months').value, 10) || 0));
       const count = future + 1;
-      const split = card-tx-split.checked;
-      const sync = card-tx-sync.checked;
-      const values = splitInstallments(parseFloat(card-tx-amount.value), count, split);
+      const split = $('card-tx-split').checked;
+      const sync = $('card-tx-sync').checked;
+      const values = splitInstallments(parseFloat($('card-tx-amount').value), count, split);
       const groupId = crypto.randomUUID().slice(0, 12);
-      const baseYM = card-tx-date.value.slice(0, 7);
+      const baseYM = $('card-tx-date').value.slice(0, 7);
 
       for (let i = 0; i < count; i++) {
         const ym = addMonthsYM(baseYM, i);
         const suffix = count > 1 ? ` (${i + 1}/${count})` : '';
-        const desc = `${card-tx-desc.value.trim()}${suffix}`;
+        const desc = `${$('card-tx-desc').value.trim()}${suffix}`;
         let lancId = null;
         if (sync) {
-          const { data } = await sb.from('lancamentos').insert({ user_id: state.user.id, category_id: card-tx-category.value || null, date: `${ym}-${card-tx-date.value.slice(8, 10)}`, description: `[${card?.nome || 'Cartão'}] ${desc}`, amount: values[i] }).select('id').single();
+          const { data } = await sb.from('lancamentos').insert({
+            user_id: state.user.id,
+            category_id: $('card-tx-category').value || null,
+            date: `${ym}-${$('card-tx-date').value.slice(8, 10)}`,
+            description: `[${card?.nome || 'Cartão'}] ${desc}`,
+            amount: values[i]
+          }).select('id').single();
           lancId = data?.id || null;
         }
         await sb.from('lancamentos_cartao').insert({
-          user_id: state.user.id, cartao_id: cardId, category_id: card-tx-category.value || null,
-          grupo_recorrencia: groupId, mes_referencia: ym, parcela_atual: i + 1, total_parcelas: count,
-          date: `${ym}-${card-tx-date.value.slice(8, 10)}`, description: desc, amount: values[i], lancamento_id: lancId
+          user_id: state.user.id,
+          cartao_id: cardId,
+          category_id: $('card-tx-category').value || null,
+          grupo_recorrencia: groupId,
+          mes_referencia: ym,
+          parcela_atual: i + 1,
+          total_parcelas: count,
+          date: `${ym}-${$('card-tx-date').value.slice(8, 10)}`,
+          description: desc,
+          amount: values[i],
+          lancamento_id: lancId
         });
       }
-      e.target.reset(); card-tx-date.value = todayNow(); card-tx-sync.checked = true;
+      e.target.reset(); $('card-tx-date').value = todayNow(); $('card-tx-sync').checked = true;
       await loadAll(); toast(`Salvo em ${count} mês(es).`);
     };
 
