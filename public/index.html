@@ -52,22 +52,50 @@
       width: 100%; background-color: var(--input-baby); color: var(--ink);
       border: 1.5px solid rgba(59, 130, 246, 0.18); border-radius: 12px;
       padding: 0.65rem 0.9rem; font-size: 0.93rem; font-weight: 500; outline: none;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
     }
     .baby-input:focus { background-color: var(--input-baby-focus); border-color: rgba(37, 99, 235, 0.55); }
 
     .btn-primary {
       background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
       color: #fff; border-radius: 12px; font-weight: 600; padding: 0.68rem 1.15rem; cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
     }
+    .btn-primary:hover { filter: brightness(1.04); box-shadow: 0 8px 20px rgba(37, 99, 235, 0.25); }
+    .btn-primary:active { transform: scale(0.98); }
+
     .btn-soft {
       background: rgba(220, 238, 255, 0.78); color: var(--ink);
       border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px; font-weight: 600; cursor: pointer;
+      transition: transform 0.18s ease, background-color 0.2s ease;
+    }
+    .btn-soft:active { transform: scale(0.98); }
+
+    #tab-login, #tab-register {
+      transition: background-color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                  box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.16s ease;
+    }
+    #tab-login:active, #tab-register:active { transform: scale(0.97); }
+
+    .auth-panel {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .auth-panel.is-switching {
+      opacity: 0;
+      transform: translateY(10px) scale(0.99);
+      pointer-events: none;
     }
 
     .nav-pill {
       display: flex; align-items: center; gap: 0.65rem; padding: 0.68rem 0.95rem;
       border-radius: 14px; font-weight: 600; font-size: 0.92rem; color: var(--muted);
       border-left: 4px solid transparent; cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
     }
     .nav-pill.active { background: #cfe6ff; color: #163254; border-left-color: #2563eb; }
 
@@ -116,13 +144,13 @@
       </div>
 
       <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-200/60 mb-5">
-        <button id="tab-login" type="button" class="py-2 rounded-xl text-sm font-bold bg-white text-blue-700 cursor-pointer">Entrar</button>
+        <button id="tab-login" type="button" class="py-2 rounded-xl text-sm font-bold bg-white text-blue-700 cursor-pointer shadow-sm">Entrar</button>
         <button id="tab-register" type="button" class="py-2 rounded-xl text-sm font-bold text-slate-600 cursor-pointer">Criar conta</button>
       </div>
 
       <div id="auth-feedback" class="hidden mb-4 text-sm font-medium rounded-xl px-4 py-2.5 border bg-rose-50 text-rose-700 border-rose-200"></div>
 
-      <form id="form-login" class="space-y-3.5">
+      <form id="form-login" class="auth-panel space-y-3.5">
         <div>
           <label class="block text-xs font-bold uppercase text-slate-600 mb-1">E-mail</label>
           <input id="login-email" type="email" class="baby-input" placeholder="voce@exemplo.com" required />
@@ -132,14 +160,9 @@
           <input id="login-password" type="password" class="baby-input" placeholder="Sua senha" required />
         </div>
         <button type="submit" class="btn-primary w-full text-sm">Entrar</button>
-        <div class="text-center">
-          <button type="button" id="btn-reset-password" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer">
-            Enviar e-mail de recuperação de senha
-          </button>
-        </div>
       </form>
 
-      <form id="form-register" class="space-y-3.5 hidden">
+      <form id="form-register" class="auth-panel space-y-3.5 hidden">
         <div>
           <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nome de exibição</label>
           <input id="reg-name" type="text" class="baby-input" placeholder="Ex.: Charles" required />
@@ -154,6 +177,12 @@
         </div>
         <button type="submit" class="btn-primary w-full text-sm">Criar conta</button>
       </form>
+
+      <div class="text-center mt-4 pt-3 border-t border-slate-200/70">
+        <button type="button" id="btn-reset-password" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer">
+          Enviar e-mail de recuperação de senha
+        </button>
+      </div>
     </div>
   </section>
 
@@ -164,7 +193,7 @@
         <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-300/45">
           <div class="flex items-center gap-3 min-w-0">
             <label class="cursor-pointer shrink-0">
-              <img id="sidebar-avatar" src="" alt="Avatar" class="w-12 h-12 rounded-full object-cover border-2 border-white bg-blue-100" />
+              <div id="sidebar-avatar-box" class="w-12 h-12 rounded-full overflow-hidden border-2 border-white bg-pink-50 flex items-center justify-center"></div>
               <input type="file" id="sidebar-avatar-input" accept="image/*" class="hidden" />
             </label>
             <div class="min-w-0">
@@ -335,10 +364,18 @@
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ0Ym93c2FsZGt4d2VxbW90em1uIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MTkyODcsImV4cCI6MjExNDE5NTI4N30.eHBemdjfpQGFKXb0cKTReX7T6JiHdPiUYotdQtMf5RQ';
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+    const $ = id => document.getElementById(id);
+
+    const FALLBACK_KITTY_SVG = {
+      happy: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#fff0f6"/><ellipse cx="60" cy="68" rx="38" ry="30" fill="#fff" stroke="#f472b6" stroke-width="3"/><polygon points="24,50 32,22 49,40" fill="#fff" stroke="#f472b6" stroke-width="3"/><polygon points="96,50 88,22 71,40" fill="#fff" stroke="#f472b6" stroke-width="3"/><circle cx="84" cy="36" r="10" fill="#ec4899"/><circle cx="96" cy="36" r="6" fill="#f472b6"/><circle cx="90" cy="36" r="4" fill="#fbcfe8"/><path d="M42 66 Q46 60 50 66" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/><path d="M70 66 Q74 60 78 66" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/><ellipse cx="60" cy="72" rx="5" ry="3.5" fill="#f59e0b"/><path d="M51 78 Q60 88 69 78" fill="none" stroke="#ec4899" stroke-width="3" stroke-linecap="round"/></svg>`),
+      normal: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#eff6ff"/><ellipse cx="60" cy="68" rx="38" ry="30" fill="#fff" stroke="#60a5fa" stroke-width="3"/><polygon points="24,50 32,22 49,40" fill="#fff" stroke="#60a5fa" stroke-width="3"/><polygon points="96,50 88,22 71,40" fill="#fff" stroke="#60a5fa" stroke-width="3"/><circle cx="84" cy="36" r="10" fill="#ec4899"/><circle cx="96" cy="36" r="6" fill="#f472b6"/><circle cx="46" cy="66" r="4" fill="#1e293b"/><circle cx="74" cy="66" r="4" fill="#1e293b"/><ellipse cx="60" cy="72" rx="5" ry="3.5" fill="#f59e0b"/><line x1="53" y1="80" x2="67" y2="80" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/></svg>`),
+      sad: "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="28" fill="#ffe4e6"/><ellipse cx="60" cy="68" rx="38" ry="30" fill="#fff" stroke="#fb7185" stroke-width="3"/><polygon points="24,50 32,22 49,40" fill="#fff" stroke="#fb7185" stroke-width="3"/><polygon points="96,50 88,22 71,40" fill="#fff" stroke="#fb7185" stroke-width="3"/><circle cx="84" cy="36" r="10" fill="#e11d48"/><circle cx="46" cy="66" r="4" fill="#1e293b"/><circle cx="74" cy="66" r="4" fill="#1e293b"/><path d="M51 84 Q60 75 69 84" fill="none" stroke="#e11d48" stroke-width="3" stroke-linecap="round"/></svg>`)
+    };
+
     const DEFAULT_KITTY = {
-      happy: '/kitty/kitty-happy.gif',
-      normal: '/kitty/kitty-normal.jpg',
-      sad: '/kitty/kitty-sad.jpg'
+      happy: ['/kitty/kitty-happy.gif', './kitty/kitty-happy.gif', FALLBACK_KITTY_SVG.happy],
+      normal: ['/kitty/kitty-normal.jpg', './kitty/kitty-normal.jpg', FALLBACK_KITTY_SVG.normal],
+      sad: ['/kitty/kitty-sad.jpg', './kitty/kitty-sad.jpg', FALLBACK_KITTY_SVG.sad]
     };
 
     const state = {
@@ -355,20 +392,52 @@
     const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
     const monthNow = () => new Date().toISOString().slice(0, 7);
     const todayNow = () => new Date().toISOString().slice(0, 10);
-    const selMonth = () => document.getElementById('month-selector').value || monthNow();
+    const selMonth = () => $('month-selector').value || monthNow();
 
     function toast(msg, err = false) {
       const el = document.createElement('div');
       el.className = 'toast-item';
       el.innerHTML = `<span style="width:9px;height:9px;border-radius:99px;background:${err ? '#f43f5e' : '#10b981'}"></span><span>${esc(msg)}</span>`;
-      document.getElementById('toast-container').appendChild(el);
+      $('toast-container').appendChild(el);
       setTimeout(() => el.remove(), 3000);
     }
 
-    function getKittyImg(mood) {
-      const src = state.profile[`kitty_${mood}`] || DEFAULT_KITTY[mood] || DEFAULT_KITTY.normal;
-      const cls = mood === 'normal' && !state.profile.kitty_normal ? 'object-contain bg-black mix-blend-lighten' : 'object-contain bg-white';
-      return `<img src="${src}" alt="Hello Kitty ${mood}" class="w-full h-full rounded-xl ${cls}" />`;
+    function kittyCandidates(mood) {
+      const custom = state.profile[`kitty_${mood}`];
+      const base = DEFAULT_KITTY[mood] || DEFAULT_KITTY.normal;
+      return custom ? [custom, ...base] : base;
+    }
+
+    function getKittyImg(mood, extraClass = 'object-contain bg-white') {
+      const list = kittyCandidates(mood);
+      const encoded = encodeURIComponent(JSON.stringify(list));
+      return `<img src="${esc(list[0])}" data-fallbacks="${encoded}" data-idx="0" alt="Hello Kitty ${mood}" class="w-full h-full rounded-xl ${extraClass}" onerror="handleImgFallback(this)" />`;
+    }
+
+    window.handleImgFallback = function (img) {
+      try {
+        const list = JSON.parse(decodeURIComponent(img.dataset.fallbacks || '[]'));
+        const next = (Number(img.dataset.idx || 0)) + 1;
+        if (next < list.length) {
+          img.dataset.idx = String(next);
+          img.src = list[next];
+        } else {
+          img.src = FALLBACK_KITTY_SVG.normal;
+        }
+      } catch {
+        img.src = FALLBACK_KITTY_SVG.normal;
+      }
+    };
+
+    function renderSidebarAvatar() {
+      const box = $('sidebar-avatar-box');
+      if (state.profile.avatar_url) {
+        const list = [state.profile.avatar_url, ...kittyCandidates('happy')];
+        const encoded = encodeURIComponent(JSON.stringify(list));
+        box.innerHTML = `<img src="${esc(list[0])}" data-fallbacks="${encoded}" data-idx="0" alt="Avatar" class="w-full h-full object-cover" onerror="handleImgFallback(this)" />`;
+      } else {
+        box.innerHTML = getKittyImg('happy', 'object-cover');
+      }
     }
 
     function moodFrom(spent, goal) {
@@ -417,7 +486,9 @@
         const display_name = state.user.user_metadata?.display_name || state.user.email.split('@')[0];
         await sb.from('perfis').insert({ user_id: uid, display_name });
         state.profile = { ...state.profile, display_name };
-      } else state.profile = prof.data;
+      } else {
+        state.profile = { ...state.profile, ...prof.data };
+      }
 
       state.categories = cats.data || [];
       state.transactions = txs.data || [];
@@ -425,11 +496,11 @@
       state.cardTransactions = cardTxs.data || [];
       state.salaries = Object.fromEntries((sals.data || []).map(r => [r.mes, Number(r.valor)]));
 
-      document.getElementById('sidebar-name').textContent = state.profile.display_name || state.user.email;
-      document.getElementById('sidebar-email').textContent = state.user.email;
-      if (state.profile.avatar_url) document.getElementById('sidebar-avatar').src = state.profile.avatar_url;
-      document.getElementById('wallpaper-layer').style.backgroundImage = state.profile.wallpaper_app ? `url("${state.profile.wallpaper_app}")` : '';
-      document.getElementById('salary-input').value = state.salaries[selMonth()] || '';
+      $('sidebar-name').textContent = state.profile.display_name || state.user.email;
+      $('sidebar-email').textContent = state.user.email;
+      renderSidebarAvatar();
+      $('wallpaper-layer').style.backgroundImage = state.profile.wallpaper_app ? `url("${state.profile.wallpaper_app}")` : '';
+      $('salary-input').value = state.salaries[selMonth()] || '';
       render();
     }
 
@@ -441,40 +512,39 @@
       const salary = Number(state.salaries[m] || 0);
       const mInfo = moodFrom(totalSpent, totalGoal);
 
-      document.getElementById('overall-kitty-box').innerHTML = getKittyImg(mInfo.mood);
-      const badge = document.getElementById('overall-status-badge');
+      $('overall-kitty-box').innerHTML = getKittyImg(mInfo.mood);
+      const badge = $('overall-status-badge');
       badge.textContent = mInfo.label; badge.style.background = mInfo.bg; badge.style.color = mInfo.text;
-      document.getElementById('overall-status-desc').textContent = `${mInfo.pct.toFixed(0)}% da meta mensal`;
-      document.getElementById('kpi-total-goal').textContent = fmt(totalGoal);
-      document.getElementById('kpi-total-spent').textContent = fmt(totalSpent);
-      document.getElementById('kpi-balance').textContent = fmt(salary - totalSpent);
+      $('overall-status-desc').textContent = `${mInfo.pct.toFixed(0)}% da meta mensal`;
+      $('kpi-total-goal').textContent = fmt(totalGoal);
+      $('kpi-total-spent').textContent = fmt(totalSpent);
+      $('kpi-balance').textContent = fmt(salary - totalSpent);
 
-      document.getElementById('overview-categories-grid').innerHTML = state.categories.map(c => {
+      $('overview-categories-grid').innerHTML = state.categories.map(c => {
         const spent = monthTxs.filter(t => t.category_id === c.id).reduce((a, t) => a + Number(t.amount || 0), 0);
         const info = moodFrom(spent, c.goal);
         return `<div class="milk-card p-4 flex flex-col gap-2.5"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl overflow-hidden shrink-0">${getKittyImg(info.mood)}</div><div class="min-w-0 flex-1"><h3 class="font-bold text-sm truncate">${esc(c.name)}</h3><p class="text-xs text-slate-500">${fmt(spent)} / ${c.goal ? fmt(c.goal) : 'Sem meta'}</p></div></div><div class="progress-track"><div class="progress-fill" style="width:${c.goal ? Math.min(info.pct, 100) : 0}%;background:${info.color}"></div></div></div>`;
       }).join('');
 
-      document.getElementById('overview-recent-list').innerHTML = monthTxs.slice(0, 5).map(t => `<div class="py-2 flex justify-between text-sm"><span>${esc(t.description)}</span><strong>${fmt(t.amount)}</strong></div>`).join('') || '<p class="text-xs text-slate-500 py-3">Sem lançamentos.</p>';
+      $('overview-recent-list').innerHTML = monthTxs.slice(0, 5).map(t => `<div class="py-2 flex justify-between text-sm"><span>${esc(t.description)}</span><strong>${fmt(t.amount)}</strong></div>`).join('') || '<p class="text-xs text-slate-500 py-3">Sem lançamentos.</p>';
 
-      document.getElementById('categories-list-grid').innerHTML = state.categories.map(c => `<div class="milk-card-soft p-3.5 flex justify-between items-center"><div><p class="font-bold text-sm">${esc(c.name)}</p><p class="text-xs text-slate-500">${fmt(c.goal)}</p></div><button onclick="delCat('${c.id}')" class="text-xs font-bold text-rose-600 cursor-pointer">Excluir</button></div>`).join('');
+      $('categories-list-grid').innerHTML = state.categories.map(c => `<div class="milk-card-soft p-3.5 flex justify-between items-center"><div><p class="font-bold text-sm">${esc(c.name)}</p><p class="text-xs text-slate-500">${fmt(c.goal)}</p></div><button onclick="delCat('${c.id}')" class="text-xs font-bold text-rose-600 cursor-pointer">Excluir</button></div>`).join('');
 
       const catOpts = state.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
-      document.getElementById('tx-category').innerHTML = `<option value="">Sem categoria</option>${catOpts}`;
-      document.getElementById('card-tx-category').innerHTML = `<option value="">Sem categoria</option>${catOpts}`;
-      document.getElementById('tx-table-body').innerHTML = monthTxs.map(t => {
+      $('tx-category').innerHTML = `<option value="">Sem categoria</option>${catOpts}`;
+      $('card-tx-category').innerHTML = `<option value="">Sem categoria</option>${catOpts}`;
+      $('tx-table-body').innerHTML = monthTxs.map(t => {
         const cat = state.categories.find(c => c.id === t.category_id);
         return `<tr><td class="py-2 px-2">${t.date}</td><td class="py-2 px-2">${esc(cat?.name || '-')}</td><td class="py-2 px-2">${esc(t.description)}</td><td class="py-2 px-2 text-right font-bold">${fmt(t.amount)}</td><td class="py-2 px-2 text-right"><button onclick="delTx('${t.id}')" class="text-rose-600 text-xs font-bold cursor-pointer">Excluir</button></td></tr>`;
       }).join('');
 
-      // Cartões
-      const cardSel = document.getElementById('card-filter-select');
+      const cardSel = $('card-filter-select');
       const prevCard = cardSel.value || 'all';
       cardSel.innerHTML = `<option value="all">Todos os cartões</option>` + state.cards.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
       cardSel.value = prevCard;
-      document.getElementById('card-tx-card').innerHTML = state.cards.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+      $('card-tx-card').innerHTML = state.cards.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
 
-      const yearSel = document.getElementById('card-year-select');
+      const yearSel = $('card-year-select');
       const [sy, sm] = m.split('-');
       const years = [...new Set([sy, ...state.cardTransactions.map(t => t.mes_referencia.slice(0, 4))])].sort().reverse();
       yearSel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
@@ -483,9 +553,9 @@
       const scopedCards = state.cardTransactions.filter(t => cardSel.value === 'all' || t.cartao_id === cardSel.value);
       const activeYM = `${yearSel.value}-${sm}`;
       const monthCardTotal = scopedCards.filter(t => t.mes_referencia === activeYM).reduce((a, t) => a + Number(t.amount || 0), 0);
-      document.getElementById('card-month-total').textContent = fmt(monthCardTotal);
+      $('card-month-total').textContent = fmt(monthCardTotal);
       const totalLim = cardSel.value === 'all' ? state.cards.reduce((a, c) => a + Number(c.limite || 0), 0) : Number(state.cards.find(c => c.id === cardSel.value)?.limite || 0);
-      document.getElementById('card-limit-info').textContent = `Limite: ${fmt(totalLim)}`;
+      $('card-limit-info').textContent = `Limite: ${fmt(totalLim)}`;
 
       const labels = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
       const vals = labels.map((l, i) => {
@@ -493,64 +563,66 @@
         return { l, ym, sum: scopedCards.filter(t => t.mes_referencia === ym).reduce((a, t) => a + Number(t.amount || 0), 0) };
       });
       const maxBar = Math.max(100, ...vals.map(v => v.sum));
-      document.getElementById('cards-bars-chart').innerHTML = `<svg viewBox="0 0 720 200" class="w-full h-full">${vals.map((v, i) => {
+      $('cards-bars-chart').innerHTML = `<svg viewBox="0 0 720 200" class="w-full h-full">${vals.map((v, i) => {
         const h = Math.max((v.sum / maxBar) * 155, v.sum > 0 ? 8 : 4);
         const x = 16 + i * 57.3 + 9;
         const active = v.ym === activeYM;
         return `<rect x="${x}" y="${172 - h}" width="39" height="${h}" rx="8" fill="${active ? '#1e3a5f' : '#bae6fd'}"/><text x="${x + 19.5}" y="194" text-anchor="middle" font-size="11" fill="${active ? '#1e3a5f' : '#64748b'}">${v.l}</text>`;
       }).join('')}</svg>`;
 
-      document.getElementById('cards-list-grid').innerHTML = state.cards.map(c => `<div class="milk-card-soft p-3 flex justify-between items-center"><div><p class="font-bold text-sm">${esc(c.nome)}</p><p class="text-xs text-slate-500">Limite ${fmt(c.limite)}</p></div><button onclick="delCard('${c.id}')" class="text-xs font-bold text-rose-600 cursor-pointer">Excluir</button></div>`).join('');
-      document.getElementById('cards-tx-list').innerHTML = scopedCards.filter(t => t.mes_referencia === activeYM).map(t => `<div class="py-2 flex justify-between text-sm"><span>${esc(t.description)}</span><strong>${fmt(t.amount)}</strong></div>`).join('') || '<p class="text-xs text-slate-500 py-2">Sem faturas neste mês.</p>';
+      $('cards-list-grid').innerHTML = state.cards.map(c => `<div class="milk-card-soft p-3 flex justify-between items-center"><div><p class="font-bold text-sm">${esc(c.nome)}</p><p class="text-xs text-slate-500">Limite ${fmt(c.limite)}</p></div><button onclick="delCard('${c.id}')" class="text-xs font-bold text-rose-600 cursor-pointer">Excluir</button></div>`).join('');
+      $('cards-tx-list').innerHTML = scopedCards.filter(t => t.mes_referencia === activeYM).map(t => `<div class="py-2 flex justify-between text-sm"><span>${esc(t.description)}</span><strong>${fmt(t.amount)}</strong></div>`).join('') || '<p class="text-xs text-slate-500 py-2">Sem faturas neste mês.</p>';
 
-      document.getElementById('reports-mood-kitty').innerHTML = getKittyImg(mInfo.mood);
-      document.getElementById('reports-mood-title').textContent = mInfo.label;
-      document.getElementById('reports-mood-desc').textContent = `Gasto de ${fmt(totalSpent)} em ${m}.`;
+      $('reports-mood-kitty').innerHTML = getKittyImg(mInfo.mood);
+      $('reports-mood-title').textContent = mInfo.label;
+      $('reports-mood-desc').textContent = `Gasto de ${fmt(totalSpent)} em ${m}.`;
     }
 
     window.delCat = async id => { await sb.from('categorias').delete().eq('id', id); await loadAll(); toast('Categoria removida.'); };
     window.delTx = async id => { await sb.from('lancamentos').delete().eq('id', id); await loadAll(); toast('Lançamento removido.'); };
     window.delCard = async id => { await sb.from('cartoes').delete().eq('id', id); await loadAll(); toast('Cartão removido.'); };
 
-    document.getElementById('auth-kitty-avatar').innerHTML = getKittyImg('happy');
-   function setAuthTab(mode) {
-  const isLogin = mode === 'login';
-  const tabLogin = document.getElementById('tab-login');
-  const tabRegister = document.getElementById('tab-register');
-  const formLogin = document.getElementById('form-login');
-  const formRegister = document.getElementById('form-register');
-  const activeForm = isLogin ? formLogin : formRegister;
-  const inactiveForm = isLogin ? formRegister : formLogin;
+    let authTabTimer = null;
+    function setAuthTab(mode) {
+      const isLogin = mode === 'login';
+      const tabLogin = $('tab-login');
+      const tabRegister = $('tab-register');
+      const formLogin = $('form-login');
+      const formRegister = $('form-register');
+      const activeForm = isLogin ? formLogin : formRegister;
+      const inactiveForm = isLogin ? formRegister : formLogin;
 
-  document.getElementById('auth-feedback').classList.add('hidden');
+      $('auth-feedback').classList.add('hidden');
 
-  tabLogin.className = isLogin
-    ? 'py-2 rounded-xl text-sm font-bold bg-white text-blue-700 cursor-pointer shadow-sm'
-    : 'py-2 rounded-xl text-sm font-bold text-slate-600 cursor-pointer';
+      tabLogin.className = isLogin
+        ? 'py-2 rounded-xl text-sm font-bold bg-white text-blue-700 cursor-pointer shadow-sm'
+        : 'py-2 rounded-xl text-sm font-bold text-slate-600 cursor-pointer';
 
-  tabRegister.className = !isLogin
-    ? 'py-2 rounded-xl text-sm font-bold bg-white text-blue-700 cursor-pointer shadow-sm'
-    : 'py-2 rounded-xl text-sm font-bold text-slate-600 cursor-pointer';
+      tabRegister.className = !isLogin
+        ? 'py-2 rounded-xl text-sm font-bold bg-white text-blue-700 cursor-pointer shadow-sm'
+        : 'py-2 rounded-xl text-sm font-bold text-slate-600 cursor-pointer';
 
-  inactiveForm.classList.add('is-switching');
-  setTimeout(() => {
-    inactiveForm.classList.add('hidden');
-    inactiveForm.classList.remove('is-switching');
+      if (authTabTimer) clearTimeout(authTabTimer);
 
-    activeForm.classList.remove('hidden');
-    activeForm.classList.add('is-switching');
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        activeForm.classList.remove('is-switching');
-      });
-    });
-  }, 120);
-}
+      inactiveForm.classList.add('is-switching');
+      authTabTimer = setTimeout(() => {
+        inactiveForm.classList.add('hidden');
+        inactiveForm.classList.remove('is-switching');
 
-    document.getElementById('tab-login').onclick = () => setAuthTab('login');
-    document.getElementById('tab-register').onclick = () => setAuthTab('register');
-    
-    const $ = id => document.getElementById(id);
+        activeForm.classList.remove('hidden');
+        activeForm.classList.add('is-switching');
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            activeForm.classList.remove('is-switching');
+          });
+        });
+      }, 170);
+    }
+
+    $('auth-kitty-avatar').innerHTML = getKittyImg('happy');
+    renderSidebarAvatar();
+    $('tab-login').onclick = () => setAuthTab('login');
+    $('tab-register').onclick = () => setAuthTab('register');
 
     $('form-login').onsubmit = async e => {
       e.preventDefault();
@@ -685,37 +757,37 @@
       await loadAll(); toast(`Salvo em ${count} mês(es).`);
     };
 
-    document.getElementById('sidebar-avatar-input').onchange = async e => {
+    $('sidebar-avatar-input').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
       const url = await uploadStorage(f, 'avatar');
       await sb.from('perfis').update({ avatar_url: url }).eq('user_id', state.user.id);
       await loadAll();
     };
 
-    document.getElementById('app-wallpaper-input').onchange = async e => {
+    $('app-wallpaper-input').onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
       const url = await uploadStorage(f, 'wall');
       await sb.from('perfis').update({ wallpaper_app: url }).eq('user_id', state.user.id);
       await loadAll();
     };
 
-    document.getElementById('btn-kitty-settings').onclick = () => {
-      ['happy', 'normal', 'sad'].forEach(m => document.getElementById(`prev-${m}`).innerHTML = getKittyImg(m));
-      document.getElementById('kitty-modal').classList.remove('hidden');
+    $('btn-kitty-settings').onclick = () => {
+      ['happy', 'normal', 'sad'].forEach(m => { $(`prev-${m}`).innerHTML = getKittyImg(m); });
+      $('kitty-modal').classList.remove('hidden');
     };
-    document.getElementById('btn-close-kitty-modal').onclick = () => document.getElementById('kitty-modal').classList.add('hidden');
+    $('btn-close-kitty-modal').onclick = () => $('kitty-modal').classList.add('hidden');
     document.querySelectorAll('[data-kitty]').forEach(inp => inp.onchange = async e => {
       const f = e.target.files[0]; if (!f) return;
       const url = await uploadStorage(f, `kitty_${inp.dataset.kitty}`);
       await sb.from('perfis').update({ [`kitty_${inp.dataset.kitty}`]: url }).eq('user_id', state.user.id);
       await loadAll();
-      document.getElementById(`prev-${inp.dataset.kitty}`).innerHTML = getKittyImg(inp.dataset.kitty);
+      $(`prev-${inp.dataset.kitty}`).innerHTML = getKittyImg(inp.dataset.kitty);
     });
 
     sb.auth.onAuthStateChange(async (_evt, session) => {
       state.user = session?.user || null;
-      document.getElementById('auth-screen').classList.toggle('hidden', !!state.user);
-      document.getElementById('app-screen').classList.toggle('hidden', !state.user);
+      $('auth-screen').classList.toggle('hidden', !!state.user);
+      $('app-screen').classList.toggle('hidden', !state.user);
       if (state.user) await loadAll();
     });
   </script>
