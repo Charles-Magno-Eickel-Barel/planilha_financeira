@@ -217,7 +217,16 @@ index.html
         <section id="section-cards" class="hidden flex-col gap-5 fade-in">
           <div class="milk-card p-5">
             <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3">
-              <div class="flex gap-2"><select id="card-filter-select" class="baby-input !py-2 text-sm"></select><select id="card-year-select" class="baby-input !w-24 !py-2 text-sm"></select></div>
+              <div class="flex flex-wrap gap-2">
+                <select id="card-filter-select" class="baby-input !w-auto !py-2 text-sm"></select>
+                <select id="card-year-select" class="baby-input !w-24 !py-2 text-sm"></select>
+                <select id="card-month-select" class="baby-input !w-28 !py-2 text-sm">
+                  <option value="01">JAN</option><option value="02">FEV</option><option value="03">MAR</option>
+                  <option value="04">ABR</option><option value="05">MAI</option><option value="06">JUN</option>
+                  <option value="07">JUL</option><option value="08">AGO</option><option value="09">SET</option>
+                  <option value="10">OUT</option><option value="11">NOV</option><option value="12">DEZ</option>
+                </select>
+              </div>
               <span id="card-limit-info" class="text-xs font-bold text-slate-600">Limite: R$ 0,00</span>
             </div>
             <p id="card-month-total" class="text-2xl font-extrabold text-slate-800 mb-3.5">R$ 0,00</p>
@@ -542,13 +551,19 @@ index.html
       $('card-tx-card').innerHTML = state.cards.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join('');
 
       const yearSel = $('card-year-select');
+      const monthCardSel = $('card-month-select');
       const [sy, sm] = m.split('-');
       const years = [...new Set([sy, ...state.cardTransactions.map(t => t.mes_referencia.slice(0, 4))])].sort().reverse();
+      const prevYear = yearSel.value;
       yearSel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
-      yearSel.value = years.includes(yearSel.value) ? yearSel.value : sy;
+      yearSel.value = years.includes(prevYear) ? prevYear : sy;
+      if (!monthCardSel.dataset.initialized) {
+        monthCardSel.value = sm;
+        monthCardSel.dataset.initialized = '1';
+      }
 
       const scopedCards = state.cardTransactions.filter(t => cardSel.value === 'all' || t.cartao_id === cardSel.value);
-      const activeYM = `${yearSel.value}-${sm}`;
+      const activeYM = `${yearSel.value}-${monthCardSel.value || sm}`;
       const monthCardTotal = scopedCards.filter(t => t.mes_referencia === activeYM).reduce((a, t) => a + Number(t.amount || 0), 0);
       $('card-month-total').textContent = fmt(monthCardTotal);
       const totalLim = cardSel.value === 'all' ? state.cards.reduce((a, c) => a + Number(c.limite || 0), 0) : Number(state.cards.find(c => c.id === cardSel.value)?.limite || 0);
@@ -556,15 +571,16 @@ index.html
 
       const labels = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
       const vals = labels.map((l, i) => {
-        const ym = `${yearSel.value}-${String(i + 1).padStart(2, '0')}`;
-        return { l, ym, sum: scopedCards.filter(t => t.mes_referencia === ym).reduce((a, t) => a + Number(t.amount || 0), 0) };
+        const mm = String(i + 1).padStart(2, '0');
+        const ym = `${yearSel.value}-${mm}`;
+        return { l, mm, ym, sum: scopedCards.filter(t => t.mes_referencia === ym).reduce((a, t) => a + Number(t.amount || 0), 0) };
       });
       const maxBar = Math.max(100, ...vals.map(v => v.sum));
       $('cards-bars-chart').innerHTML = `<svg viewBox="0 0 720 200" class="w-full h-full">${vals.map((v, i) => {
         const h = Math.max((v.sum / maxBar) * 155, v.sum > 0 ? 8 : 4);
         const x = 16 + i * 57.3 + 9;
         const active = v.ym === activeYM;
-        return `<rect x="${x}" y="${172 - h}" width="39" height="${h}" rx="8" fill="${active ? '#1e3a5f' : '#bae6fd'}"/><text x="${x + 19.5}" y="194" text-anchor="middle" font-size="11" fill="${active ? '#1e3a5f' : '#64748b'}">${v.l}</text>`;
+        return `<g onclick="selectCardMonth('${v.mm}')" style="cursor:pointer"><rect x="${x}" y="${172 - h}" width="39" height="${h}" rx="8" fill="${active ? '#1e3a5f' : '#bae6fd'}"/><text x="${x + 19.5}" y="194" text-anchor="middle" font-size="11" fill="${active ? '#1e3a5f' : '#64748b'}">${v.l}</text></g>`;
       }).join('')}</svg>`;
 
       $('cards-list-grid').innerHTML = state.cards.map(c => `<div class="milk-card-soft p-3 flex justify-between items-center"><div><p class="font-bold text-sm">${esc(c.nome)}</p><p class="text-xs text-slate-500">Limite ${fmt(c.limite)}</p></div><button onclick="delCard('${c.id}')" class="text-xs font-bold text-rose-600 cursor-pointer">Excluir</button></div>`).join('');
@@ -687,9 +703,15 @@ index.html
     $('month-selector').value = monthNow();
     $('tx-date').value = todayNow();
     $('card-tx-date').value = todayNow();
-    $('month-selector').onchange = () => { $('salary-input').value = state.salaries[selMonth()] || ''; render(); };
+    $('month-selector').onchange = () => {
+      $('salary-input').value = state.salaries[selMonth()] || '';
+      $('card-month-select').value = selMonth().split('-')[1];
+      render();
+    };
     $('card-filter-select').onchange = render;
     $('card-year-select').onchange = render;
+    $('card-month-select').onchange = render;
+    window.selectCardMonth = mm => { $('card-month-select').value = mm; render(); };
     $('tx-filter-category').onchange = render;
     $('tx-filter-search').oninput = render;
     $('btn-clear-selected-cats').onclick = () => { selectedReportCats.clear(); render(); };
