@@ -1,5 +1,7 @@
+index.html
+100%
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -106,7 +108,7 @@
               <div id="sidebar-avatar-box" class="w-12 h-12 rounded-full overflow-hidden border-2 border-white bg-pink-50"></div>
               <input type="file" id="sidebar-avatar-input" accept="image/*" class="hidden" />
             </label>
-            <div class="min-w-0"><h2 id="sidebar-name" class="font-bold text-slate-800 truncate text-sm">Utilizador</h2><p id="sidebar-email" class="text-[11px] text-slate-500 truncate"></p></div>
+            <div class="min-w-0"><h2 id="sidebar-name" class="font-bold text-slate-800 truncate text-sm">Usuário</h2><p id="sidebar-email" class="text-[11px] text-slate-500 truncate"></p></div>
           </div>
           <button id="btn-logout" type="button" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">Sair</button>
         </div>
@@ -158,11 +160,11 @@
               <div class="sm:col-span-5"><label class="block text-xs font-bold text-slate-600 mb-1">Nome</label><input id="cat-name" type="text" class="baby-input" required /></div>
               <div class="sm:col-span-4"><label class="block text-xs font-bold text-slate-600 mb-1">Meta mensal</label><input id="cat-goal" type="number" min="0" step="0.01" class="baby-input" /></div>
               <div class="sm:col-span-1"><label class="block text-xs font-bold text-slate-600 mb-1">Cor</label><input id="cat-color" type="color" value="#3b82f6" class="h-[44px] w-full rounded-xl p-1 bg-[#dceeff]" /></div>
-              <div class="sm:col-span-2 flex gap-1.5"><button type="submit" class="btn-primary w-full text-sm">Guardar</button><button type="button" id="btn-cancel-cat-edit" class="hidden btn-soft px-3 text-sm">✕</button></div>
+              <div class="sm:col-span-2 flex gap-1.5"><button type="submit" class="btn-primary w-full text-sm">Salvar</button><button type="button" id="btn-cancel-cat-edit" class="hidden btn-soft px-3 text-sm">✕</button></div>
             </form>
           </div>
           <div class="milk-card p-5">
-            <h2 class="text-base font-extrabold mb-3.5">As suas categorias</h2>
+            <h2 class="text-base font-extrabold mb-3.5">Suas categorias</h2>
             <div id="categories-list-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
           </div>
         </section>
@@ -184,8 +186,29 @@
               <select id="tx-filter-category" class="baby-input !w-auto !py-2 text-sm"></select>
               <input id="tx-filter-search" type="text" class="baby-input !w-auto !py-2 text-sm" placeholder="Pesquisar..." />
             </div>
-            <table class="w-full text-left min-w-[500px]">
-              <thead><tr class="text-xs uppercase text-slate-500 border-b"><th class="py-2.5 px-2">Data</th><th class="py-2.5 px-2">Categoria</th><th class="py-2.5 px-2">Descrição</th><th class="py-2.5 px-2 text-right">Valor</th><th class="py-2.5 px-2 text-right">Ações</th></tr></thead>
+
+            <div id="tx-selected-summary" class="hidden milk-card-soft px-4 py-2.5 mb-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+              <div class="flex items-center gap-3 flex-wrap">
+                <span id="tx-selected-count" class="font-bold text-slate-800">0 selecionados</span>
+                <span id="tx-selected-total" class="font-extrabold text-blue-700">R$ 0,00</span>
+                <span id="tx-selected-salary-pct" class="text-xs font-bold text-amber-700"></span>
+              </div>
+              <button id="btn-clear-selected-tx" type="button" class="text-xs font-bold text-rose-600 cursor-pointer">Limpar</button>
+            </div>
+
+            <table class="w-full text-left min-w-[560px]">
+              <thead>
+                <tr class="text-xs uppercase text-slate-500 border-b">
+                  <th class="py-2.5 px-2 w-8">
+                    <input id="tx-select-all" type="checkbox" class="w-4 h-4 accent-blue-600 cursor-pointer" title="Selecionar todos" />
+                  </th>
+                  <th class="py-2.5 px-2">Data</th>
+                  <th class="py-2.5 px-2">Categoria</th>
+                  <th class="py-2.5 px-2">Descrição</th>
+                  <th class="py-2.5 px-2 text-right">Valor</th>
+                  <th class="py-2.5 px-2 text-right">Ações</th>
+                </tr>
+              </thead>
               <tbody id="tx-table-body" class="divide-y divide-slate-200/70 text-sm"></tbody>
             </table>
           </div>
@@ -213,11 +236,11 @@
                 <label class="inline-flex items-center gap-2 cursor-pointer"><input id="card-tx-split" type="checkbox" class="w-4 h-4 accent-blue-600" /> Parcelar entre os meses</label>
                 <label class="inline-flex items-center gap-2 cursor-pointer"><input id="card-tx-sync" type="checkbox" checked class="w-4 h-4 accent-blue-600" /> Enviar para lançamentos</label>
               </div>
-              <div class="col-span-full"><button type="submit" class="btn-primary w-full text-sm">Guardar lançamento</button></div>
+              <div class="col-span-full"><button type="submit" class="btn-primary w-full text-sm">Salvar lançamento</button></div>
             </form>
           </div>
           <div class="milk-card p-5">
-            <h2 class="text-base font-extrabold mb-3.5">Os meus cartões</h2>
+            <h2 class="text-base font-extrabold mb-3.5">Meus cartões</h2>
             <form id="form-card" class="grid grid-cols-2 sm:grid-cols-12 gap-2.5 mb-4">
               <input id="card-name" type="text" class="baby-input col-span-2 sm:col-span-5" placeholder="Nome (ex.: Nubank)" required />
               <input id="card-limit" type="number" min="0" step="0.01" class="baby-input col-span-2 sm:col-span-3" placeholder="Limite" />
@@ -281,6 +304,7 @@
     const DEFAULT_KITTY = { happy: '/kitty/kitty-happy.gif', normal: '/kitty/kitty-normal.jpg', sad: '/kitty/kitty-sad.jpg' };
     const state = { user: null, profile: {}, categories: [], transactions: [], cards: [], cardTransactions: [], salaries: {} };
     const selectedReportCats = new Set();
+    const selectedTxIds = new Set();
     let confirmCb = null;
 
     const fmt = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -379,32 +403,57 @@
     }
 
     function renderCategoryBars(spent, goal, salary, info) {
-  const goalPctText = goal > 0 ? `${info.pct.toFixed(1)}% da meta` : 'Sem meta';
-  const goalRightText = goal > 0 ? fmt(goal) : 'Sem meta';
-  const salaryPct = salary > 0 ? (spent / salary) * 100 : 0;
-  const salaryPctText = salary > 0 ? `${salaryPct.toFixed(1)}% do salário` : 'Sem salário';
+      const goalPctText = goal > 0 ? `${info.pct.toFixed(1)}% da meta` : 'Sem meta';
+      const goalRightText = goal > 0 ? fmt(goal) : 'Sem meta';
+      const salaryPct = salary > 0 ? (spent / salary) * 100 : 0;
+      const salaryPctText = salary > 0 ? `${salaryPct.toFixed(1)}% do salário` : 'Sem salário';
 
-  return `
-    <div class="space-y-1">
-      <div class="flex items-center justify-between text-[11px] font-bold">
-        <span style="color:${info.color}">${goalPctText}</span>
-        <span class="text-slate-600">${goalRightText}</span>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" style="width:${goal ? Math.min(info.pct, 100) : 0}%;background:${info.color}"></div>
-      </div>
-    </div>
-    <div class="space-y-1">
-      <div class="flex items-center justify-between text-[11px] font-bold">
-        <span class="text-amber-700">${salaryPctText}</span>
-        <span class="text-slate-500">${salary > 0 ? fmt(salary) : '--'}</span>
-      </div>
-      <div class="progress-track">
-        <div class="progress-fill" style="width:${salary > 0 ? Math.min(salaryPct, 100) : 0}%;background:#f59e0b"></div>
-      </div>
-    </div>
-  `;
-}
+      return `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[11px] font-bold">
+            <span style="color:${info.color}">${goalPctText}</span>
+            <span class="text-slate-600">${goalRightText}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${goal ? Math.min(info.pct, 100) : 0}%;background:${info.color}"></div>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[11px] font-bold">
+            <span class="text-amber-700">${salaryPctText}</span>
+            <span class="text-slate-500">${salary > 0 ? fmt(salary) : '--'}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${salary > 0 ? Math.min(salaryPct, 100) : 0}%;background:#f59e0b"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTxSelectionBar(monthTxs, salary) {
+      const visibleIds = new Set(
+        Array.from($('tx-table-body').querySelectorAll('input[data-tx-check]')).map(el => el.dataset.txCheck)
+      );
+      const selectedVisible = monthTxs.filter(t => visibleIds.has(t.id) && selectedTxIds.has(t.id));
+      const bar = $('tx-selected-summary');
+      const selectAll = $('tx-select-all');
+
+      if (selectAll) {
+        selectAll.checked = visibleIds.size > 0 && selectedVisible.length === visibleIds.size;
+        selectAll.indeterminate = selectedVisible.length > 0 && selectedVisible.length < visibleIds.size;
+      }
+
+      if (!selectedVisible.length) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      const sum = selectedVisible.reduce((a, t) => a + Number(t.amount || 0), 0);
+      $('tx-selected-count').textContent = `${selectedVisible.length} ${selectedVisible.length === 1 ? 'item selecionado' : 'itens selecionados'}`;
+      $('tx-selected-total').textContent = fmt(sum);
+      $('tx-selected-salary-pct').textContent = salary > 0 ? `${((sum / salary) * 100).toFixed(1)}% do salário` : 'Sem salário';
+      bar.classList.remove('hidden');
+    }
 
     function render() {
       const m = selMonth();
@@ -455,8 +504,17 @@
 
       $('tx-table-body').innerHTML = filteredTxs.map(t => {
         const cat = state.categories.find(c => c.id === t.category_id);
-        return `<tr><td class="py-2.5 px-2">${t.date}</td><td class="py-2.5 px-2">${esc(cat?.name || '-')}</td><td class="py-2.5 px-2">${esc(t.description)}</td><td class="py-2.5 px-2 text-right font-bold">${fmt(t.amount)}</td><td class="py-2.5 px-2 text-right whitespace-nowrap"><button onclick="editTx('${t.id}')" class="text-blue-700 text-xs font-bold mr-2 cursor-pointer">Editar</button><button onclick="delTx('${t.id}')" class="text-rose-600 text-xs font-bold cursor-pointer">Excluir</button></td></tr>`;
+        const checked = selectedTxIds.has(t.id) ? 'checked' : '';
+        return `<tr>
+          <td class="py-2.5 px-2"><input type="checkbox" data-tx-check="${t.id}" ${checked} onchange="toggleSelTx('${t.id}', this.checked)" class="w-4 h-4 accent-blue-600 cursor-pointer" /></td>
+          <td class="py-2.5 px-2">${t.date}</td>
+          <td class="py-2.5 px-2">${esc(cat?.name || '-')}</td>
+          <td class="py-2.5 px-2">${esc(t.description)}</td>
+          <td class="py-2.5 px-2 text-right font-bold">${fmt(t.amount)}</td>
+          <td class="py-2.5 px-2 text-right whitespace-nowrap"><button onclick="editTx('${t.id}')" class="text-blue-700 text-xs font-bold mr-2 cursor-pointer">Editar</button><button onclick="delTx('${t.id}')" class="text-rose-600 text-xs font-bold cursor-pointer">Excluir</button></td>
+        </tr>`;
       }).join('');
+      renderTxSelectionBar(monthTxs, salary);
 
       const cardSel = $('card-filter-select');
       const prevCard = cardSel.value || 'all';
@@ -539,10 +597,22 @@
     }
 
     window.toggleSelCat = (id, checked) => { checked ? selectedReportCats.add(id) : selectedReportCats.delete(id); render(); };
+    window.toggleSelTx = (id, checked) => {
+      checked ? selectedTxIds.add(id) : selectedTxIds.delete(id);
+      renderTxSelectionBar(
+        state.transactions.filter(t => t.date.startsWith(selMonth())),
+        Number(state.salaries[selMonth()] || 0)
+      );
+    };
     window.editCat = id => { const c = state.categories.find(x => x.id === id); if (!c) return; $('cat-edit-id').value = c.id; $('cat-name').value = c.name; $('cat-goal').value = c.goal || ''; $('cat-color').value = c.color || '#3b82f6'; $('btn-cancel-cat-edit').classList.remove('hidden'); };
     window.editTx = id => { const t = state.transactions.find(x => x.id === id); if (!t) return; $('tx-edit-id').value = t.id; $('tx-date').value = t.date; $('tx-category').value = t.category_id || ''; $('tx-desc').value = t.description; $('tx-amount').value = t.amount; $('btn-cancel-tx-edit').classList.remove('hidden'); };
     window.delCat = id => openConfirm('Excluir categoria', 'Remover esta categoria?', async () => { await sb.from('categorias').delete().eq('id', id); await loadAll(); toast('Categoria removida.'); });
-    window.delTx = id => openConfirm('Excluir lançamento', 'Remover este lançamento?', async () => { await sb.from('lancamentos').delete().eq('id', id); await loadAll(); toast('Lançamento removido.'); });
+    window.delTx = id => openConfirm('Excluir lançamento', 'Remover este lançamento?', async () => {
+      await sb.from('lancamentos').delete().eq('id', id);
+      selectedTxIds.delete(id);
+      await loadAll();
+      toast('Lançamento removido.');
+    });
     window.delCard = id => openConfirm('Excluir cartão', 'Remover este cartão?', async () => { await sb.from('cartoes').delete().eq('id', id); await loadAll(); toast('Cartão removido.'); });
     window.delCardTx = id => openConfirm('Excluir fatura', 'Remover este lançamento de cartão?', async () => {
       const tx = state.cardTransactions.find(x => x.id === id);
@@ -574,12 +644,12 @@
       e.preventDefault();
       const { error } = await sb.auth.signUp({ email: $('reg-email').value.trim(), password: $('reg-password').value, options: { data: { display_name: $('reg-name').value.trim() } } });
       if (error) return toast(error.message, true);
-      toast('Conta criada! Verifique o seu e-mail se a confirmação estiver ativa.');
+      toast('Conta criada! Verifique seu e-mail se a confirmação estiver ativa.');
     };
 
     $('btn-reset-password').onclick = async () => {
       const email = $('login-email').value.trim();
-      if (!email) return toast('Digite o seu e-mail primeiro.', true);
+      if (!email) return toast('Digite seu e-mail primeiro.', true);
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
       toast(error ? error.message : 'E-mail de recuperação enviado.', !!error);
     };
@@ -605,11 +675,27 @@
     $('tx-filter-search').oninput = render;
     $('btn-clear-selected-cats').onclick = () => { selectedReportCats.clear(); render(); };
 
+    $('tx-select-all').onchange = e => {
+      const checks = Array.from($('tx-table-body').querySelectorAll('input[data-tx-check]'));
+      checks.forEach(ch => {
+        ch.checked = e.target.checked;
+        e.target.checked ? selectedTxIds.add(ch.dataset.txCheck) : selectedTxIds.delete(ch.dataset.txCheck);
+      });
+      renderTxSelectionBar(
+        state.transactions.filter(t => t.date.startsWith(selMonth())),
+        Number(state.salaries[selMonth()] || 0)
+      );
+    };
+    $('btn-clear-selected-tx').onclick = () => {
+      selectedTxIds.clear();
+      render();
+    };
+
     $('salary-input').onchange = async e => {
       const mes = selMonth(), valor = Math.max(0, parseFloat(e.target.value) || 0);
       const { error } = await sb.from('salarios_mensais').upsert({ user_id: state.user.id, mes, valor }, { onConflict: 'user_id,mes' });
       if (error) return toast(error.message, true);
-      state.salaries[mes] = valor; render(); toast('Salário guardado.');
+      state.salaries[mes] = valor; render(); toast('Salário salvo.');
     };
 
     $('form-category').onsubmit = async e => {
@@ -619,7 +705,7 @@
       const { error } = editId ? await sb.from('categorias').update(payload).eq('id', editId) : await sb.from('categorias').insert(payload);
       if (error) return toast(error.message, true);
       e.target.reset(); $('cat-edit-id').value = ''; $('btn-cancel-cat-edit').classList.add('hidden');
-      await loadAll(); toast('Categoria guardada.');
+      await loadAll(); toast('Categoria salva.');
     };
     $('btn-cancel-cat-edit').onclick = () => { $('form-category').reset(); $('cat-edit-id').value = ''; $('btn-cancel-cat-edit').classList.add('hidden'); };
 
@@ -630,7 +716,7 @@
       const { error } = editId ? await sb.from('lancamentos').update(payload).eq('id', editId) : await sb.from('lancamentos').insert(payload);
       if (error) return toast(error.message, true);
       e.target.reset(); $('tx-edit-id').value = ''; $('tx-date').value = todayNow(); $('btn-cancel-tx-edit').classList.add('hidden');
-      await loadAll(); toast('Lançamento guardado.');
+      await loadAll(); toast('Lançamento salvo.');
     };
     $('btn-cancel-tx-edit').onclick = () => { $('form-transaction').reset(); $('tx-edit-id').value = ''; $('btn-cancel-tx-edit').classList.add('hidden'); };
 
@@ -662,7 +748,7 @@
         await sb.from('lancamentos_cartao').insert({ user_id: state.user.id, cartao_id: cardId, category_id: $('card-tx-category').value || null, grupo_recorrencia: groupId, mes_referencia: ym, parcela_atual: i + 1, total_parcelas: count, date: `${ym}-${day}`, description: desc, amount: values[i], lancamento_id: lancId });
       }
       e.target.reset(); $('card-tx-date').value = todayNow(); $('card-tx-sync').checked = true;
-      await loadAll(); toast(`Guardado em ${count} mês(es).`);
+      await loadAll(); toast(`Salvo em ${count} mês(es).`);
     };
 
     $('sidebar-avatar-input').onchange = async e => { const f = e.target.files[0]; if (!f) return; const url = await uploadStorage(f, 'avatar'); await sb.from('perfis').update({ avatar_url: url }).eq('user_id', state.user.id); await loadAll(); };
@@ -685,3 +771,4 @@
   </script>
 </body>
 </html>
+Exibindo index.html…
