@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-PT">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -106,7 +106,7 @@
               <div id="sidebar-avatar-box" class="w-12 h-12 rounded-full overflow-hidden border-2 border-white bg-pink-50"></div>
               <input type="file" id="sidebar-avatar-input" accept="image/*" class="hidden" />
             </label>
-            <div class="min-w-0"><h2 id="sidebar-name" class="font-bold text-slate-800 truncate text-sm">Usuário</h2><p id="sidebar-email" class="text-[11px] text-slate-500 truncate"></p></div>
+            <div class="min-w-0"><h2 id="sidebar-name" class="font-bold text-slate-800 truncate text-sm">Utilizador</h2><p id="sidebar-email" class="text-[11px] text-slate-500 truncate"></p></div>
           </div>
           <button id="btn-logout" type="button" class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer">Sair</button>
         </div>
@@ -158,11 +158,11 @@
               <div class="sm:col-span-5"><label class="block text-xs font-bold text-slate-600 mb-1">Nome</label><input id="cat-name" type="text" class="baby-input" required /></div>
               <div class="sm:col-span-4"><label class="block text-xs font-bold text-slate-600 mb-1">Meta mensal</label><input id="cat-goal" type="number" min="0" step="0.01" class="baby-input" /></div>
               <div class="sm:col-span-1"><label class="block text-xs font-bold text-slate-600 mb-1">Cor</label><input id="cat-color" type="color" value="#3b82f6" class="h-[44px] w-full rounded-xl p-1 bg-[#dceeff]" /></div>
-              <div class="sm:col-span-2 flex gap-1.5"><button type="submit" class="btn-primary w-full text-sm">Salvar</button><button type="button" id="btn-cancel-cat-edit" class="hidden btn-soft px-3 text-sm">✕</button></div>
+              <div class="sm:col-span-2 flex gap-1.5"><button type="submit" class="btn-primary w-full text-sm">Guardar</button><button type="button" id="btn-cancel-cat-edit" class="hidden btn-soft px-3 text-sm">✕</button></div>
             </form>
           </div>
           <div class="milk-card p-5">
-            <h2 class="text-base font-extrabold mb-3.5">Suas categorias</h2>
+            <h2 class="text-base font-extrabold mb-3.5">As suas categorias</h2>
             <div id="categories-list-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
           </div>
         </section>
@@ -213,11 +213,11 @@
                 <label class="inline-flex items-center gap-2 cursor-pointer"><input id="card-tx-split" type="checkbox" class="w-4 h-4 accent-blue-600" /> Parcelar entre os meses</label>
                 <label class="inline-flex items-center gap-2 cursor-pointer"><input id="card-tx-sync" type="checkbox" checked class="w-4 h-4 accent-blue-600" /> Enviar para lançamentos</label>
               </div>
-              <div class="col-span-full"><button type="submit" class="btn-primary w-full text-sm">Salvar lançamento</button></div>
+              <div class="col-span-full"><button type="submit" class="btn-primary w-full text-sm">Guardar lançamento</button></div>
             </form>
           </div>
           <div class="milk-card p-5">
-            <h2 class="text-base font-extrabold mb-3.5">Meus cartões</h2>
+            <h2 class="text-base font-extrabold mb-3.5">Os meus cartões</h2>
             <form id="form-card" class="grid grid-cols-2 sm:grid-cols-12 gap-2.5 mb-4">
               <input id="card-name" type="text" class="baby-input col-span-2 sm:col-span-5" placeholder="Nome (ex.: Nubank)" required />
               <input id="card-limit" type="number" min="0" step="0.01" class="baby-input col-span-2 sm:col-span-3" placeholder="Limite" />
@@ -341,37 +341,68 @@
     }
 
     async function loadAll() {
-      const uid = state.user.id;
-      const [prof, cats, txs, cards, cardTxs, sals] = await Promise.all([
-        sb.from('perfis').select('*').eq('user_id', uid).maybeSingle(),
-        sb.from('categorias').select('*').eq('user_id', uid).order('name'),
-        sb.from('lancamentos').select('*').eq('user_id', uid).order('date', { ascending: false }),
-        sb.from('cartoes').select('*').eq('user_id', uid).order('nome'),
-        sb.from('lancamentos_cartao').select('*').eq('user_id', uid).order('mes_referencia', { ascending: false }),
-        sb.from('salarios_mensais').select('*').eq('user_id', uid)
-      ]);
-      for (const r of [prof, cats, txs, cards, cardTxs, sals]) if (r.error) toast(r.error.message, true);
+      try {
+        const uid = state.user.id;
+        const [prof, cats, txs, cards, cardTxs, sals] = await Promise.all([
+          sb.from('perfis').select('*').eq('user_id', uid).maybeSingle(),
+          sb.from('categorias').select('*').eq('user_id', uid).order('name'),
+          sb.from('lancamentos').select('*').eq('user_id', uid).order('date', { ascending: false }),
+          sb.from('cartoes').select('*').eq('user_id', uid).order('nome'),
+          sb.from('lancamentos_cartao').select('*').eq('user_id', uid).order('mes_referencia', { ascending: false }),
+          sb.from('salarios_mensais').select('*').eq('user_id', uid)
+        ]);
+        for (const r of [prof, cats, txs, cards, cardTxs, sals]) if (r.error) toast(r.error.message, true);
 
-      if (!prof.data) {
-        const display_name = state.user.user_metadata?.display_name || state.user.email.split('@')[0];
-        await sb.from('perfis').upsert({ user_id: uid, display_name });
-        state.profile = { user_id: uid, display_name };
-      } else state.profile = prof.data;
+        if (!prof.data) {
+          const display_name = state.user.user_metadata?.display_name || state.user.email.split('@')[0];
+          await sb.from('perfis').upsert({ user_id: uid, display_name });
+          state.profile = { user_id: uid, display_name };
+        } else state.profile = prof.data;
 
-      state.categories = cats.data || [];
-      state.transactions = txs.data || [];
-      state.cards = cards.data || [];
-      state.cardTransactions = cardTxs.data || [];
-      state.salaries = Object.fromEntries((sals.data || []).map(r => [r.mes, Number(r.valor)]));
+        state.categories = cats.data || [];
+        state.transactions = txs.data || [];
+        state.cards = cards.data || [];
+        state.cardTransactions = cardTxs.data || [];
+        state.salaries = Object.fromEntries((sals.data || []).map(r => [r.mes, Number(r.valor)]));
 
-      $('sidebar-name').textContent = state.profile.display_name || state.user.email;
-      $('sidebar-email').textContent = state.user.email;
-      $('sidebar-avatar-box').innerHTML = state.profile.avatar_url
-        ? `<img src="${esc(state.profile.avatar_url)}" class="w-full h-full object-cover" />`
-        : getKittyImg('happy', 'object-cover');
-      $('wallpaper-layer').style.backgroundImage = state.profile.wallpaper_app ? `url("${state.profile.wallpaper_app}")` : '';
-      $('salary-input').value = state.salaries[selMonth()] || '';
-      render();
+        $('sidebar-name').textContent = state.profile.display_name || state.user.email;
+        $('sidebar-email').textContent = state.user.email;
+        $('sidebar-avatar-box').innerHTML = state.profile.avatar_url
+          ? `<img src="${esc(state.profile.avatar_url)}" class="w-full h-full object-cover" />`
+          : getKittyImg('happy', 'object-cover');
+        $('wallpaper-layer').style.backgroundImage = state.profile.wallpaper_app ? `url("${state.profile.wallpaper_app}")` : '';
+        $('salary-input').value = state.salaries[selMonth()] || '';
+        render();
+      } catch (err) {
+        toast(err?.message || 'Erro ao carregar dados.', true);
+      }
+    }
+
+    function renderCategoryBars(spent, goal, salary, info) {
+      const goalPctText = goal > 0 ? `${info.pct.toFixed(1)}% da meta` : 'Sem meta';
+      const salaryPct = salary > 0 ? (spent / salary) * 100 : 0;
+      const salaryPctText = salary > 0 ? `${salaryPct.toFixed(1)}% do salário` : 'Sem salário';
+
+      return `
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[11px] font-bold">
+            <span style="color:${info.color}">${goalPctText}</span>
+            <span class="text-slate-500">${goal > 0 ? info.label : 'Sem meta'}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${goal ? Math.min(info.pct, 100) : 0}%;background:${info.color}"></div>
+          </div>
+        </div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-[11px] font-bold">
+            <span class="text-amber-700">${salaryPctText}</span>
+            <span class="text-slate-500">${salary > 0 ? fmt(salary) : '--'}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${salary > 0 ? Math.min(salaryPct, 100) : 0}%;background:#f59e0b"></div>
+          </div>
+        </div>
+      `;
     }
 
     function render() {
@@ -392,44 +423,21 @@
       $('kpi-balance').textContent = fmt(salary - totalSpent);
 
       $('overview-categories-grid').innerHTML = state.categories.map(c => {
-  const spent = monthTxs.filter(t => t.category_id === c.id).reduce((a, t) => a + Number(t.amount || 0), 0);
-  const info = moodFrom(spent, c.goal);
-  const goalPctText = c.goal > 0 ? `${info.pct.toFixed(1)}% da meta` : 'Sem meta';
-  const salaryPct = salary > 0 ? (spent / salary) * 100 : 0;
-  const salaryPctText = salary > 0 ? `${salaryPct.toFixed(1)}% do salário` : 'Sem salário';
-
-  return `
-    <div class="milk-card p-4 flex flex-col gap-3">
-      <div class="flex items-center gap-3">
-        <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0">${getKittyImg(info.mood)}</div>
-        <div class="min-w-0 flex-1">
-          <h3 class="font-bold text-sm truncate">${esc(c.name)}</h3>
-          <p class="text-xs text-slate-500">${fmt(spent)} / ${c.goal ? fmt(c.goal) : 'Sem meta'}</p>
-        </div>
-      </div>
-
-      <div class="space-y-1">
-        <div class="flex items-center justify-between text-[11px] font-bold">
-          <span style="color:${info.color}">${goalPctText}</span>
-          <span class="text-slate-500">${info.label}</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" style="width:${c.goal ? Math.min(info.pct, 100) : 0}%;background:${info.color}"></div>
-        </div>
-      </div>
-
-      <div class="space-y-1">
-        <div class="flex items-center justify-between text-[11px] font-bold">
-          <span class="text-amber-700">${salaryPctText}</span>
-          <span class="text-slate-500">${salary > 0 ? fmt(salary) : '--'}</span>
-        </div>
-        <div class="progress-track">
-          <div class="progress-fill" style="width:${salary > 0 ? Math.min(salaryPct, 100) : 0}%;background:#f59e0b"></div>
-        </div>
-      </div>
-    </div>
-  `;
-}).join('');
+        const spent = monthTxs.filter(t => t.category_id === c.id).reduce((a, t) => a + Number(t.amount || 0), 0);
+        const info = moodFrom(spent, c.goal);
+        return `
+          <div class="milk-card p-4 flex flex-col gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0">${getKittyImg(info.mood)}</div>
+              <div class="min-w-0 flex-1">
+                <h3 class="font-bold text-sm truncate">${esc(c.name)}</h3>
+                <p class="text-xs text-slate-500">${fmt(spent)} / ${c.goal ? fmt(c.goal) : 'Sem meta'}</p>
+              </div>
+            </div>
+            ${renderCategoryBars(spent, Number(c.goal || 0), salary, info)}
+          </div>
+        `;
+      }).join('');
 
       $('overview-recent-list').innerHTML = monthTxs.slice(0, 5).map(t => `<div class="py-2 flex justify-between text-sm"><span>${esc(t.description)}</span><strong>${fmt(t.amount)}</strong></div>`).join('') || '<p class="text-xs text-slate-500 py-3">Sem lançamentos.</p>';
 
@@ -482,7 +490,7 @@
       }).join('')}</svg>`;
 
       $('cards-list-grid').innerHTML = state.cards.map(c => `<div class="milk-card-soft p-3 flex justify-between items-center"><div><p class="font-bold text-sm">${esc(c.nome)}</p><p class="text-xs text-slate-500">Limite ${fmt(c.limite)}</p></div><button onclick="delCard('${c.id}')" class="text-xs font-bold text-rose-600 cursor-pointer">Excluir</button></div>`).join('');
-      $('cards-tx-list').innerHTML = scopedCards.filter(t => t.mes_referencia === activeYM).map(t => `<div class="py-2 flex justify-between text-sm"><span>${esc(t.description)}</span><strong>${fmt(t.amount)}</strong></div>`).join('') || '<p class="text-xs text-slate-500 py-2">Sem faturas neste mês.</p>';
+      $('cards-tx-list').innerHTML = scopedCards.filter(t => t.mes_referencia === activeYM).map(t => `<div class="py-2 flex justify-between items-center gap-2 text-sm"><span>${esc(t.description)}</span><div class="flex items-center gap-3"><strong>${fmt(t.amount)}</strong><button onclick="delCardTx('${t.id}')" class="text-xs font-bold text-rose-600 cursor-pointer">Excluir</button></div></div>`).join('') || '<p class="text-xs text-slate-500 py-2">Sem faturas neste mês.</p>';
 
       const [yNum, mNum] = m.split('-').map(Number);
       const six = Array.from({ length: 6 }, (_, i) => {
@@ -512,44 +520,22 @@
       } else summary.classList.add('hidden');
 
       $('reports-ranking-list').innerHTML = state.categories.map(c => {
-  const spent = monthTxs.filter(t => t.category_id === c.id).reduce((a, t) => a + Number(t.amount || 0), 0);
-  const info = moodFrom(spent, c.goal);
-  const goalPctText = c.goal > 0 ? `${info.pct.toFixed(1)}% da meta` : 'Sem meta';
-  const salaryPct = salary > 0 ? (spent / salary) * 100 : 0;
-  const salaryPctText = salary > 0 ? `${salaryPct.toFixed(1)}% do salário` : 'Sem salário';
-
-  return `
-    <label class="milk-card-soft p-3.5 flex items-start gap-3 cursor-pointer">
-      <input type="checkbox" ${selectedReportCats.has(c.id) ? 'checked' : ''} onchange="toggleSelCat('${c.id}', this.checked)" class="w-4 h-4 accent-blue-600 mt-1" />
-      <div class="flex-1 space-y-2">
-        <div class="flex justify-between text-sm font-bold">
-          <span>${esc(c.name)}</span>
-          <span>${fmt(spent)}</span>
-        </div>
-
-        <div class="space-y-1">
-          <div class="flex justify-between text-[11px] font-bold">
-            <span style="color:${info.color}">${goalPctText}</span>
-            <span class="text-slate-500">${c.goal ? fmt(c.goal) : 'Sem meta'}</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" style="width:${c.goal ? Math.min(info.pct, 100) : 0}%;background:${info.color}"></div>
-          </div>
-        </div>
-
-        <div class="space-y-1">
-          <div class="flex justify-between text-[11px] font-bold">
-            <span class="text-amber-700">${salaryPctText}</span>
-            <span class="text-slate-500">${salary > 0 ? fmt(salary) : '--'}</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" style="width:${salary > 0 ? Math.min(salaryPct, 100) : 0}%;background:#f59e0b"></div>
-          </div>
-        </div>
-      </div>
-    </label>
-  `;
-}).join('');
+        const spent = monthTxs.filter(t => t.category_id === c.id).reduce((a, t) => a + Number(t.amount || 0), 0);
+        const info = moodFrom(spent, c.goal);
+        return `
+          <label class="milk-card-soft p-3.5 flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" ${selectedReportCats.has(c.id) ? 'checked' : ''} onchange="toggleSelCat('${c.id}', this.checked)" class="w-4 h-4 accent-blue-600 mt-1" />
+            <div class="flex-1 space-y-2">
+              <div class="flex justify-between text-sm font-bold">
+                <span>${esc(c.name)}</span>
+                <span>${fmt(spent)}</span>
+              </div>
+              ${renderCategoryBars(spent, Number(c.goal || 0), salary, info)}
+            </div>
+          </label>
+        `;
+      }).join('');
+    }
 
     window.toggleSelCat = (id, checked) => { checked ? selectedReportCats.add(id) : selectedReportCats.delete(id); render(); };
     window.editCat = id => { const c = state.categories.find(x => x.id === id); if (!c) return; $('cat-edit-id').value = c.id; $('cat-name').value = c.name; $('cat-goal').value = c.goal || ''; $('cat-color').value = c.color || '#3b82f6'; $('btn-cancel-cat-edit').classList.remove('hidden'); };
@@ -557,6 +543,13 @@
     window.delCat = id => openConfirm('Excluir categoria', 'Remover esta categoria?', async () => { await sb.from('categorias').delete().eq('id', id); await loadAll(); toast('Categoria removida.'); });
     window.delTx = id => openConfirm('Excluir lançamento', 'Remover este lançamento?', async () => { await sb.from('lancamentos').delete().eq('id', id); await loadAll(); toast('Lançamento removido.'); });
     window.delCard = id => openConfirm('Excluir cartão', 'Remover este cartão?', async () => { await sb.from('cartoes').delete().eq('id', id); await loadAll(); toast('Cartão removido.'); });
+    window.delCardTx = id => openConfirm('Excluir fatura', 'Remover este lançamento de cartão?', async () => {
+      const tx = state.cardTransactions.find(x => x.id === id);
+      if (tx?.lancamento_id) await sb.from('lancamentos').delete().eq('id', tx.lancamento_id);
+      await sb.from('lancamentos_cartao').delete().eq('id', id);
+      await loadAll();
+      toast('Fatura removida.');
+    });
 
     $('auth-kitty-avatar').innerHTML = getKittyImg('happy');
     function setAuthTab(mode) {
@@ -580,12 +573,12 @@
       e.preventDefault();
       const { error } = await sb.auth.signUp({ email: $('reg-email').value.trim(), password: $('reg-password').value, options: { data: { display_name: $('reg-name').value.trim() } } });
       if (error) return toast(error.message, true);
-      toast('Conta criada! Verifique seu e-mail se a confirmação estiver ativa.');
+      toast('Conta criada! Verifique o seu e-mail se a confirmação estiver ativa.');
     };
 
     $('btn-reset-password').onclick = async () => {
       const email = $('login-email').value.trim();
-      if (!email) return toast('Digite seu e-mail primeiro.', true);
+      if (!email) return toast('Digite o seu e-mail primeiro.', true);
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin });
       toast(error ? error.message : 'E-mail de recuperação enviado.', !!error);
     };
@@ -615,7 +608,7 @@
       const mes = selMonth(), valor = Math.max(0, parseFloat(e.target.value) || 0);
       const { error } = await sb.from('salarios_mensais').upsert({ user_id: state.user.id, mes, valor }, { onConflict: 'user_id,mes' });
       if (error) return toast(error.message, true);
-      state.salaries[mes] = valor; render(); toast('Salário salvo.');
+      state.salaries[mes] = valor; render(); toast('Salário guardado.');
     };
 
     $('form-category').onsubmit = async e => {
@@ -625,7 +618,7 @@
       const { error } = editId ? await sb.from('categorias').update(payload).eq('id', editId) : await sb.from('categorias').insert(payload);
       if (error) return toast(error.message, true);
       e.target.reset(); $('cat-edit-id').value = ''; $('btn-cancel-cat-edit').classList.add('hidden');
-      await loadAll(); toast('Categoria salva.');
+      await loadAll(); toast('Categoria guardada.');
     };
     $('btn-cancel-cat-edit').onclick = () => { $('form-category').reset(); $('cat-edit-id').value = ''; $('btn-cancel-cat-edit').classList.add('hidden'); };
 
@@ -636,7 +629,7 @@
       const { error } = editId ? await sb.from('lancamentos').update(payload).eq('id', editId) : await sb.from('lancamentos').insert(payload);
       if (error) return toast(error.message, true);
       e.target.reset(); $('tx-edit-id').value = ''; $('tx-date').value = todayNow(); $('btn-cancel-tx-edit').classList.add('hidden');
-      await loadAll(); toast('Lançamento salvo.');
+      await loadAll(); toast('Lançamento guardado.');
     };
     $('btn-cancel-tx-edit').onclick = () => { $('form-transaction').reset(); $('tx-edit-id').value = ''; $('btn-cancel-tx-edit').classList.add('hidden'); };
 
@@ -668,7 +661,7 @@
         await sb.from('lancamentos_cartao').insert({ user_id: state.user.id, cartao_id: cardId, category_id: $('card-tx-category').value || null, grupo_recorrencia: groupId, mes_referencia: ym, parcela_atual: i + 1, total_parcelas: count, date: `${ym}-${day}`, description: desc, amount: values[i], lancamento_id: lancId });
       }
       e.target.reset(); $('card-tx-date').value = todayNow(); $('card-tx-sync').checked = true;
-      await loadAll(); toast(`Salvo em ${count} mês(es).`);
+      await loadAll(); toast(`Guardado em ${count} mês(es).`);
     };
 
     $('sidebar-avatar-input').onchange = async e => { const f = e.target.files[0]; if (!f) return; const url = await uploadStorage(f, 'avatar'); await sb.from('perfis').update({ avatar_url: url }).eq('user_id', state.user.id); await loadAll(); };
@@ -691,4 +684,3 @@
   </script>
 </body>
 </html>
-```[cite: 15]
