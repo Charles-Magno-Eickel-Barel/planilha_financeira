@@ -392,10 +392,44 @@
       $('kpi-balance').textContent = fmt(salary - totalSpent);
 
       $('overview-categories-grid').innerHTML = state.categories.map(c => {
-        const spent = monthTxs.filter(t => t.category_id === c.id).reduce((a, t) => a + Number(t.amount || 0), 0);
-        const info = moodFrom(spent, c.goal);
-        return `<div class="milk-card p-4 flex flex-col gap-2.5"><div class="flex items-center gap-3"><div class="w-12 h-12 rounded-xl overflow-hidden shrink-0">${getKittyImg(info.mood)}</div><div class="min-w-0 flex-1"><h3 class="font-bold text-sm truncate">${esc(c.name)}</h3><p class="text-xs text-slate-500">${fmt(spent)} / ${c.goal ? fmt(c.goal) : 'Sem meta'}</p></div></div><div class="progress-track"><div class="progress-fill" style="width:${c.goal ? Math.min(info.pct, 100) : 0}%;background:${info.color}"></div></div></div>`;
-      }).join('');
+  const spent = monthTxs.filter(t => t.category_id === c.id).reduce((a, t) => a + Number(t.amount || 0), 0);
+  const info = moodFrom(spent, c.goal);
+  const goalPctText = c.goal > 0 ? `${info.pct.toFixed(1)}% da meta` : 'Sem meta';
+  const salaryPct = salary > 0 ? (spent / salary) * 100 : 0;
+  const salaryPctText = salary > 0 ? `${salaryPct.toFixed(1)}% do salário` : 'Sem salário';
+
+  return `
+    <div class="milk-card p-4 flex flex-col gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0">${getKittyImg(info.mood)}</div>
+        <div class="min-w-0 flex-1">
+          <h3 class="font-bold text-sm truncate">${esc(c.name)}</h3>
+          <p class="text-xs text-slate-500">${fmt(spent)} / ${c.goal ? fmt(c.goal) : 'Sem meta'}</p>
+        </div>
+      </div>
+
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-[11px] font-bold">
+          <span style="color:${info.color}">${goalPctText}</span>
+          <span class="text-slate-500">${info.label}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${c.goal ? Math.min(info.pct, 100) : 0}%;background:${info.color}"></div>
+        </div>
+      </div>
+
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-[11px] font-bold">
+          <span class="text-amber-700">${salaryPctText}</span>
+          <span class="text-slate-500">${salary > 0 ? fmt(salary) : '--'}</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${salary > 0 ? Math.min(salaryPct, 100) : 0}%;background:#f59e0b"></div>
+        </div>
+      </div>
+    </div>
+  `;
+}).join('');
 
       $('overview-recent-list').innerHTML = monthTxs.slice(0, 5).map(t => `<div class="py-2 flex justify-between text-sm"><span>${esc(t.description)}</span><strong>${fmt(t.amount)}</strong></div>`).join('') || '<p class="text-xs text-slate-500 py-3">Sem lançamentos.</p>';
 
@@ -478,11 +512,44 @@
       } else summary.classList.add('hidden');
 
       $('reports-ranking-list').innerHTML = state.categories.map(c => {
-        const spent = monthTxs.filter(t => t.category_id === c.id).reduce((a, t) => a + Number(t.amount || 0), 0);
-        const info = moodFrom(spent, c.goal);
-        return `<label class="milk-card-soft p-3.5 flex items-center gap-3 cursor-pointer"><input type="checkbox" ${selectedReportCats.has(c.id) ? 'checked' : ''} onchange="toggleSelCat('${c.id}', this.checked)" class="w-4 h-4 accent-blue-600" /><div class="flex-1"><div class="flex justify-between text-sm font-bold"><span>${esc(c.name)}</span><span>${fmt(spent)}</span></div><div class="progress-track mt-1.5"><div class="progress-fill" style="width:${c.goal ? Math.min(info.pct, 100) : 0}%;background:${info.color}"></div></div></div></label>`;
-      }).join('');
-    }
+  const spent = monthTxs.filter(t => t.category_id === c.id).reduce((a, t) => a + Number(t.amount || 0), 0);
+  const info = moodFrom(spent, c.goal);
+  const goalPctText = c.goal > 0 ? `${info.pct.toFixed(1)}% da meta` : 'Sem meta';
+  const salaryPct = salary > 0 ? (spent / salary) * 100 : 0;
+  const salaryPctText = salary > 0 ? `${salaryPct.toFixed(1)}% do salário` : 'Sem salário';
+
+  return `
+    <label class="milk-card-soft p-3.5 flex items-start gap-3 cursor-pointer">
+      <input type="checkbox" ${selectedReportCats.has(c.id) ? 'checked' : ''} onchange="toggleSelCat('${c.id}', this.checked)" class="w-4 h-4 accent-blue-600 mt-1" />
+      <div class="flex-1 space-y-2">
+        <div class="flex justify-between text-sm font-bold">
+          <span>${esc(c.name)}</span>
+          <span>${fmt(spent)}</span>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] font-bold">
+            <span style="color:${info.color}">${goalPctText}</span>
+            <span class="text-slate-500">${c.goal ? fmt(c.goal) : 'Sem meta'}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${c.goal ? Math.min(info.pct, 100) : 0}%;background:${info.color}"></div>
+          </div>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] font-bold">
+            <span class="text-amber-700">${salaryPctText}</span>
+            <span class="text-slate-500">${salary > 0 ? fmt(salary) : '--'}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width:${salary > 0 ? Math.min(salaryPct, 100) : 0}%;background:#f59e0b"></div>
+          </div>
+        </div>
+      </div>
+    </label>
+  `;
+}).join('');
 
     window.toggleSelCat = (id, checked) => { checked ? selectedReportCats.add(id) : selectedReportCats.delete(id); render(); };
     window.editCat = id => { const c = state.categories.find(x => x.id === id); if (!c) return; $('cat-edit-id').value = c.id; $('cat-name').value = c.name; $('cat-goal').value = c.goal || ''; $('cat-color').value = c.color || '#3b82f6'; $('btn-cancel-cat-edit').classList.remove('hidden'); };
