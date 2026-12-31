@@ -379,31 +379,32 @@
     }
 
     function renderCategoryBars(spent, goal, salary, info) {
-      const goalPctText = goal > 0 ? `${info.pct.toFixed(1)}% da meta` : 'Sem meta';
-      const salaryPct = salary > 0 ? (spent / salary) * 100 : 0;
-      const salaryPctText = salary > 0 ? `${salaryPct.toFixed(1)}% do salário` : 'Sem salário';
+  const goalPctText = goal > 0 ? `${info.pct.toFixed(1)}% da meta` : 'Sem meta';
+  const goalRightText = goal > 0 ? fmt(goal) : 'Sem meta';
+  const salaryPct = salary > 0 ? (spent / salary) * 100 : 0;
+  const salaryPctText = salary > 0 ? `${salaryPct.toFixed(1)}% do salário` : 'Sem salário';
 
-      return `
-        <div class="space-y-1">
-          <div class="flex items-center justify-between text-[11px] font-bold">
-            <span style="color:${info.color}">${goalPctText}</span>
-            <span class="text-slate-500">${goal > 0 ? info.label : 'Sem meta'}</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" style="width:${goal ? Math.min(info.pct, 100) : 0}%;background:${info.color}"></div>
-          </div>
-        </div>
-        <div class="space-y-1">
-          <div class="flex items-center justify-between text-[11px] font-bold">
-            <span class="text-amber-700">${salaryPctText}</span>
-            <span class="text-slate-500">${salary > 0 ? fmt(salary) : '--'}</span>
-          </div>
-          <div class="progress-track">
-            <div class="progress-fill" style="width:${salary > 0 ? Math.min(salaryPct, 100) : 0}%;background:#f59e0b"></div>
-          </div>
-        </div>
-      `;
-    }
+  return `
+    <div class="space-y-1">
+      <div class="flex items-center justify-between text-[11px] font-bold">
+        <span style="color:${info.color}">${goalPctText}</span>
+        <span class="text-slate-600">${goalRightText}</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${goal ? Math.min(info.pct, 100) : 0}%;background:${info.color}"></div>
+      </div>
+    </div>
+    <div class="space-y-1">
+      <div class="flex items-center justify-between text-[11px] font-bold">
+        <span class="text-amber-700">${salaryPctText}</span>
+        <span class="text-slate-500">${salary > 0 ? fmt(salary) : '--'}</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width:${salary > 0 ? Math.min(salaryPct, 100) : 0}%;background:#f59e0b"></div>
+      </div>
+    </div>
+  `;
+}
 
     function render() {
       const m = selMonth();
