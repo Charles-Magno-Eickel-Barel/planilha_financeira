@@ -475,12 +475,16 @@ index.html
       $('overview-categories-grid').innerHTML = state.categories.map(c => {
         const spent = monthTxs.filter(t => t.category_id === c.id).reduce((a, t) => a + Number(t.amount || 0), 0);
         const info = moodFrom(spent, c.goal);
+        const col = esc(c.color || '#3b82f6');
         return `
-          <div class="milk-card p-4 flex flex-col gap-3">
+          <div class="milk-card p-4 flex flex-col gap-3" style="border-top: 4px solid ${col};">
             <div class="flex items-center gap-3">
               <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0">${getKittyImg(info.mood)}</div>
               <div class="min-w-0 flex-1">
-                <h3 class="font-bold text-sm truncate">${esc(c.name)}</h3>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${col}"></span>
+                  <h3 class="font-bold text-sm truncate">${esc(c.name)}</h3>
+                </div>
                 <p class="text-xs text-slate-500">${fmt(spent)} / ${c.goal ? fmt(c.goal) : 'Sem meta'}</p>
               </div>
             </div>
@@ -491,7 +495,22 @@ index.html
 
       $('overview-recent-list').innerHTML = monthTxs.slice(0, 5).map(t => `<div class="py-2 flex justify-between text-sm"><span>${esc(t.description)}</span><strong>${fmt(t.amount)}</strong></div>`).join('') || '<p class="text-xs text-slate-500 py-3">Sem lançamentos.</p>';
 
-      $('categories-list-grid').innerHTML = state.categories.map(c => `<div class="milk-card-soft p-3.5 flex justify-between items-center"><div><p class="font-bold text-sm">${esc(c.name)}</p><p class="text-xs text-slate-500">${fmt(c.goal)}</p></div><div class="flex gap-2"><button onclick="editCat('${c.id}')" class="text-xs font-bold text-blue-700 cursor-pointer">Editar</button><button onclick="delCat('${c.id}')" class="text-xs font-bold text-rose-600 cursor-pointer">Excluir</button></div></div>`).join('');
+      $('categories-list-grid').innerHTML = state.categories.map(c => {
+        const col = esc(c.color || '#3b82f6');
+        return `<div class="milk-card-soft p-3.5 flex justify-between items-center gap-3" style="border-left: 5px solid ${col};">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-3.5 h-3.5 rounded-full shrink-0 border border-black/10" style="background:${col}"></span>
+            <div class="min-w-0">
+              <p class="font-bold text-sm truncate">${esc(c.name)}</p>
+              <p class="text-xs text-slate-500">${c.goal ? fmt(c.goal) : 'Sem meta'} · <span class="font-mono text-[11px]">${col}</span></p>
+            </div>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="editCat('${c.id}')" class="text-xs font-bold text-blue-700 cursor-pointer">Editar</button>
+            <button onclick="delCat('${c.id}')" class="text-xs font-bold text-rose-600 cursor-pointer">Excluir</button>
+          </div>
+        </div>`;
+      }).join('');
 
       const catOpts = state.categories.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
       $('tx-category').innerHTML = `<option value="">Sem categoria</option>${catOpts}`;
@@ -702,8 +721,17 @@ index.html
       e.preventDefault();
       const editId = $('cat-edit-id').value;
       const payload = { user_id: state.user.id, name: $('cat-name').value.trim(), goal: parseFloat($('cat-goal').value) || 0, color: $('cat-color').value };
-      const { error } = editId ? await sb.from('categorias').update(payload).eq('id', editId) : await sb.from('categorias').insert(payload);
-      if (error) return toast(error.message, true);
+      let res = editId ? await sb.from('categorias').update(payload).eq('id', editId) : await sb.from('categorias').insert(payload);
+      if (res.error && /column.*color|color.*schema cache/i.test(res.error.message)) {
+        const { color, ...payloadNoColor } = payload;
+        res = editId ? await sb.from('categorias').update(payloadNoColor).eq('id', editId) : await sb.from('categorias').insert(payloadNoColor);
+        if (!res.error) {
+          e.target.reset(); $('cat-edit-id').value = ''; $('btn-cancel-cat-edit').classList.add('hidden');
+          await loadAll();
+          return toast('Categoria salva (adicione a coluna color no Supabase para persistir).', true);
+        }
+      }
+      if (res.error) return toast(res.error.message, true);
       e.target.reset(); $('cat-edit-id').value = ''; $('btn-cancel-cat-edit').classList.add('hidden');
       await loadAll(); toast('Categoria salva.');
     };
