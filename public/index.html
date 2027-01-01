@@ -1,5 +1,7 @@
 index.html
 100%
+index.html
+100%
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -310,7 +312,11 @@ index.html
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const $ = id => document.getElementById(id);
 
-    const DEFAULT_KITTY = { happy: '/kitty/kitty-happy.gif', normal: '/kitty/kitty-normal.jpg', sad: '/kitty/kitty-sad.jpg' };
+    const DEFAULT_KITTY = {
+      happy: '/kitty/kitty-happy.gif',
+      normal: '/kitty/kitty-normal.gif',
+      sad: '/kitty/kitty-sad.jpeg'
+    }
     const state = { user: null, profile: {}, categories: [], transactions: [], cards: [], cardTransactions: [], salaries: {} };
     const selectedReportCats = new Set();
     const selectedTxIds = new Set();
@@ -821,4 +827,5 @@ index.html
   </script>
 </body>
 </html>
+Exibindo index.html…
 Exibindo index.html…
